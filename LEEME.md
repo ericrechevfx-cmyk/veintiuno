@@ -42,13 +42,22 @@ Además de **De todo**, se puede jugar solo con preguntas de un tema:
 | Series | Series de siempre, de plataformas y dibujos animados. |
 | Música | Grupos, cantantes, Eurovisión, instrumentos y solfeo. |
 | Videojuegos | Mario, Pokémon, Minecraft, Fortnite, consolas… |
-| Cultura pop | Cine, series, música, videojuegos y famosos, mezclados. |
+| Cultura pop | Cine, series, música, videojuegos y famosos, a partes iguales. |
 | Deporte | Fútbol, tenis, baloncesto, Juegos Olímpicos y récords. |
 | Ciencia y animales | Animales, cuerpo humano, espacio y tecnología. |
 | Geografía e historia | Países, capitales, historia y actualidad. |
 | Trampas y récords | Preguntas trampa, acertijos, récords y números enormes. |
 
 Junto a cada tema sale cuántas preguntas tiene. Cada tema tiene además sus **preguntas exclusivas**, que solo salen jugando ese tema: en «De todo» no aparecen. Así, jugando a Música salen muchas más preguntas de música que en una partida de todo mezclado.
+
+En los temas que mezclan varias cosas, cada parte sale **a partes iguales**: cada pregunta se saca de la parte que menos ha salido en la partida, así que no hay rachas de lo mismo. Las partes son:
+
+- **Cultura pop:** cine, series, música, videojuegos y famosos.
+- **Ciencia y animales:** animales, cuerpo humano, y ciencia y tecnología.
+- **Geografía e historia:** geografía, e historia y actualidad.
+- **Trampas y récords:** trampas, récords, números enormes y acertijos.
+
+Las partes se definen con `g` en `TOPICS`, en `index.html`.
 
 ### Dificultad
 

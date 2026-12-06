@@ -255,23 +255,32 @@ const SOLO_TEMA = PREGUNTAS.map(()=>null);
 if(typeof EXCLUSIVAS!=="undefined") for(const [k,list] of Object.entries(EXCLUSIVAS)) list.forEach(q=>{ PREGUNTAS.push(q); SOLO_TEMA.push(k); });
 // Temas: las categorías que entran y, para preguntas de otras categorías que también encajan,
 // las etiquetas del sexto campo de cada pregunta (por defecto, la clave del tema).
+// g: en los temas que mezclan varias cosas, el subtema de cada categoría. Se reparten a partes iguales.
 const TOPICS = {
   todo:{n:"De todo", d:"Preguntas de todos los temas, mezcladas."},
   cine:{n:"Cine", cats:["Cine"], d:"Películas, sagas, actores y Óscar."},
   series:{n:"Series", cats:["Series"], d:"Series de siempre, de plataformas y dibujos animados."},
   musica:{n:"Música", cats:["Música"], d:"Grupos, cantantes, Eurovisión, instrumentos y solfeo."},
   videojuegos:{n:"Videojuegos", cats:["Videojuegos"], d:"Mario, Pokémon, Minecraft, Fortnite, consolas y compañía."},
-  pop:{n:"Cultura pop", cats:["Cine","Series","Música","Videojuegos"], tags:["cine","series","musica","videojuegos","pop"], d:"Cine, series, música, videojuegos y famosos, todo mezclado."},
+  pop:{n:"Cultura pop", cats:["Cine","Series","Música","Videojuegos"], tags:["cine","series","musica","videojuegos","pop"], g:{"Cultura pop":"Famosos"}, d:"Cine, series, música, videojuegos y famosos, a partes iguales."},
   deporte:{n:"Deporte", cats:["Deporte"], d:"Fútbol, tenis, baloncesto, Juegos Olímpicos y récords."},
-  ciencia:{n:"Ciencia y animales", cats:["Ciencia","Animales","Cuerpo humano","Tecnología"], d:"Animales, cuerpo humano, espacio y tecnología."},
-  mundo:{n:"Geografía e historia", cats:["Geografía","Historia","Actualidad"], d:"Países, capitales, historia y actualidad."},
-  locas:{n:"Trampas y récords", cats:["Récords","A lo grande","Lógica"], tags:["trampa"], d:"Preguntas trampa, acertijos, récords y números enormes en decenas o cientos."}
+  ciencia:{n:"Ciencia y animales", cats:["Ciencia","Animales","Cuerpo humano","Tecnología"], g:{"Tecnología":"Ciencia"}, d:"Animales, cuerpo humano, espacio y tecnología."},
+  mundo:{n:"Geografía e historia", cats:["Geografía","Historia","Actualidad"], g:{"Actualidad":"Historia"}, d:"Países, capitales, historia y actualidad."},
+  locas:{n:"Trampas y récords", cats:["Récords","A lo grande","Lógica"], tags:["trampa"], g:{}, d:"Preguntas trampa, acertijos, récords y números enormes en decenas o cientos."}
 };
 const TOPIC_IDX = Object.fromEntries(Object.entries(TOPICS).map(([k,t])=>{
   const tags = t.tags || [k];
   return [k, PREGUNTAS.map((_,i)=>i).filter(i=>{ const q=PREGUNTAS[i];
     if(SOLO_TEMA[i]) return SOLO_TEMA[i]===k;
     return !t.cats || t.cats.includes(q[0]) || String(q[5]||"").split(" ").some(x=>tags.includes(x)); })];
+}));
+// Subtema de cada pregunta en los temas con g: primero por sus etiquetas, luego por su categoría.
+const TAG_GROUP = {cine:"Cine", series:"Series", musica:"Música", videojuegos:"Videojuegos", pop:"Famosos", trampa:"Trampas"};
+const TOPIC_GRP = Object.fromEntries(Object.entries(TOPICS).filter(([k,t])=>t.g).map(([k,t])=>{
+  const G = {};
+  TOPIC_IDX[k].forEach(i=>{ const q=PREGUNTAS[i], tag=String(q[5]||"").split(" ").find(x=>(t.tags||[]).includes(x));
+    G[i] = tag ? TAG_GROUP[tag] : (t.g[q[0]] || q[0]); });
+  return [k, G];
 }));
 const EXCL_N = Object.fromEntries(Object.keys(TOPICS).map(k=>[k, SOLO_TEMA.filter(x=>x===k).length]));
 const topicOf = k => TOPICS[k] ? k : "todo";
@@ -284,13 +293,23 @@ const sum = a => a.reduce((s,x)=>s+x, 0);
 // Identificador estable de cada pregunta (por su texto) para no repetirlas entre partidas.
 const QID = PREGUNTAS.map(q=>{ let h=5381; for(let i=0;i<q[1].length;i++) h=((h*33)^q[1].charCodeAt(i))>>>0; return h.toString(36); });
 // Reparte una pregunta del tema de la partida que no haya salido en ella y, mientras queden, que este móvil no haya repartido antes.
-// Primero se sortea la dificultad según el nivel de la sala y luego una pregunta de esa dificultad.
+// En los temas que mezclan varias cosas, primero se elige el subtema que menos ha salido en la partida,
+// para que todos salgan a partes iguales. Luego se sortea la dificultad según el nivel de la sala
+// y por último una pregunta de esa dificultad.
 function drawQuestion(S){
-  const dealt = new Set(S.dealt), base = TOPIC_IDX[topicOf(S.topic)], w = (LEVELS[S.level]||LEVELS.variada).w;
+  const k = topicOf(S.topic), G = TOPIC_GRP[k], dealt = new Set(S.dealt), w = (LEVELS[S.level]||LEVELS.variada).w;
+  let base = TOPIC_IDX[k];
+  if(G){
+    const n = {};
+    base.forEach(i=>{ if(!dealt.has(i) && w[PREGUNTAS[i][4]]>0) n[G[i]] = 0; });
+    S.dealt.forEach(i=>{ if(G[i] in n) n[G[i]]++; });
+    const min = Math.min(...Object.values(n)), least = Object.keys(n).filter(g=>n[g]===min);
+    if(least.length){ const g = least[Math.floor(Math.random()*least.length)]; base = base.filter(i=>G[i]===g); }
+  }
   const seen = new Set(prefs.get("seen")||[]);
   const avail = useSeen => base.filter(i=>!dealt.has(i) && w[PREGUNTAS[i][4]]>0 && !(useSeen && seen.has(QID[i])));
   let pool = avail(true);
-  // Ya salieron todas las de este tema y nivel: se olvidan solo esas y se vuelve a empezar con ellas.
+  // Ya salieron todas las de este tema (o subtema) y nivel: se olvidan solo esas y se vuelve a empezar con ellas.
   if(!pool.length){ pool = avail(false); pool.forEach(i=>seen.delete(QID[i])); }
   if(!pool.length) pool = base.filter(i=>!dealt.has(i));
   if(!pool.length) pool = TOPIC_IDX.todo.filter(i=>!dealt.has(i));
