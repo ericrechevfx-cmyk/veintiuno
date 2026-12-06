@@ -52,6 +52,12 @@ Los puntitos de cada carta (●●○) indican la dificultad de esa pregunta.
 - Si alguien se va a mitad de ronda, el líder puede tocar su nombre arriba y **plantarlo** para seguir.
 - El móvil del líder recuerda qué preguntas han salido, para no repetirlas en partidas siguientes hasta que se acaben.
 
+### Tipos de pregunta especiales
+
+- **A lo grande:** el dato es un número enorme, pero se contesta en decenas, cientos o miles, redondeando. «¿Cuántos cientos de metros mide la torre Eiffel?» → 330 m → **3**.
+- **Trampa:** la respuesta obvia no es la buena (casi siempre es 0). «¿Cuántas veces dice Sherlock Holmes "Elemental, querido Watson" en los libros?» → **0**.
+- **Récords:** récords mundiales absurdos. «¿Cuál es el récord de huevos apilados uno encima de otro?» → **4**.
+
 ## Añadir preguntas
 
-Cada pregunta en `preguntas.js` es una línea: `["Categoría", "Pregunta", respuesta, "Explicación", dificultad]`. La respuesta tiene que ser un número entero del 0 al 10, y la dificultad 1 (fácil), 2 (media) o 3 (difícil). Si un dato puede cambiar con el tiempo, pon el año en la pregunta ("hasta 2025…").
+Cada pregunta en `preguntas.js` es una línea: `["Categoría", "Pregunta", respuesta, "Explicación", dificultad]`. La respuesta tiene que ser un número entero del 0 al 10 (si el dato es más grande, pregunta en decenas, cientos o miles y di «redondeando»), y la dificultad 1 (fácil), 2 (media) o 3 (difícil). Si un dato puede cambiar con el tiempo, pon el año en la pregunta ("hasta 2025…").
