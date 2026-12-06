@@ -263,27 +263,33 @@ const TOPICS = {
   musica:{n:"Música", cats:["Música"], d:"Grupos, cantantes, Eurovisión, instrumentos y solfeo."},
   videojuegos:{n:"Videojuegos", cats:["Videojuegos"], d:"Mario, Pokémon, Minecraft, Fortnite, consolas y compañía."},
   anime:{n:"Anime", cats:["Anime"], d:"Dragon Ball, Naruto, One Piece, Pokémon, Doraemon, Ghibli y mucho más."},
+  fantasia:{n:"Películas de fantasía", cats:["Tierra Media","Harry Potter","Star Wars","Fantasía"], tags:["tierramedia","potter","starwars","fantasia"], g:{},
+    d:"El Señor de los Anillos, Harry Potter, Star Wars, Narnia, Dune y compañía, a partes iguales."},
   pop:{n:"Cultura pop", cats:["Cine","Series","Música","Videojuegos"], tags:["cine","series","musica","videojuegos","pop"], g:{"Cultura pop":"Famosos"}, d:"Cine, series, música, videojuegos y famosos, a partes iguales."},
   deporte:{n:"Deporte", cats:["Deporte"], d:"Fútbol, tenis, baloncesto, Juegos Olímpicos y récords."},
   ciencia:{n:"Ciencia y animales", cats:["Ciencia","Animales","Cuerpo humano","Tecnología"], g:{"Tecnología":"Ciencia"}, d:"Animales, cuerpo humano, espacio y tecnología."},
   mundo:{n:"Geografía e historia", cats:["Geografía","Historia","Actualidad"], g:{"Actualidad":"Historia"}, d:"Países, capitales, historia y actualidad."},
   locas:{n:"Trampas y récords", cats:["Récords","A lo grande","Lógica"], tags:["trampa"], g:{}, d:"Preguntas trampa, acertijos, récords y números enormes en decenas o cientos."}
 };
+// Las exclusivas de un tema no salen en «De todo», pero con etiquetas pueden salir también en otro tema
+// (por ejemplo, una de Star Wars de Cine sale también en Películas de fantasía).
 const TOPIC_IDX = Object.fromEntries(Object.entries(TOPICS).map(([k,t])=>{
   const tags = t.tags || [k];
-  return [k, PREGUNTAS.map((_,i)=>i).filter(i=>{ const q=PREGUNTAS[i];
-    if(SOLO_TEMA[i]) return SOLO_TEMA[i]===k;
-    return !t.cats || t.cats.includes(q[0]) || String(q[5]||"").split(" ").some(x=>tags.includes(x)); })];
+  return [k, PREGUNTAS.map((_,i)=>i).filter(i=>{ const q=PREGUNTAS[i], qt=String(q[5]||"").split(" ");
+    if(SOLO_TEMA[i]) return SOLO_TEMA[i]===k || (!!t.cats && qt.some(x=>tags.includes(x)));
+    return !t.cats || t.cats.includes(q[0]) || qt.some(x=>tags.includes(x)); })];
 }));
 // Subtema de cada pregunta en los temas con g: primero por sus etiquetas, luego por su categoría.
-const TAG_GROUP = {cine:"Cine", series:"Series", musica:"Música", videojuegos:"Videojuegos", pop:"Famosos", trampa:"Trampas"};
+const TAG_GROUP = {cine:"Cine", series:"Series", musica:"Música", videojuegos:"Videojuegos", pop:"Famosos", trampa:"Trampas",
+  tierramedia:"Tierra Media", potter:"Harry Potter", starwars:"Star Wars", fantasia:"Fantasía"};
 const TOPIC_GRP = Object.fromEntries(Object.entries(TOPICS).filter(([k,t])=>t.g).map(([k,t])=>{
   const G = {};
   TOPIC_IDX[k].forEach(i=>{ const q=PREGUNTAS[i], tag=String(q[5]||"").split(" ").find(x=>(t.tags||[]).includes(x));
     G[i] = tag ? TAG_GROUP[tag] : (t.g[q[0]] || q[0]); });
   return [k, G];
 }));
-const EXCL_N = Object.fromEntries(Object.keys(TOPICS).map(k=>[k, SOLO_TEMA.filter(x=>x===k).length]));
+// Exclusivas de verdad: las del tema que no llevan etiquetas para salir también en otro.
+const EXCL_N = Object.fromEntries(Object.keys(TOPICS).map(k=>[k, SOLO_TEMA.filter((x,i)=>x===k && !PREGUNTAS[i][5]).length]));
 const topicOf = k => TOPICS[k] ? k : "todo";
 const dots = d => "●".repeat(d)+"○".repeat(3-d);
 const MAXQ = 10;                    // máximo de preguntas por mano y ronda
@@ -623,7 +629,7 @@ const RULES = `
     <li>Cuando todos se han plantado, el líder desvela las respuestas una a una. Cuenta la suma real, no la que creías.</li>
   </ol>
   <p><b>Puntos por ronda:</b> tu suma si no pasas de 21 · 21 exacto: <b>${BJ}</b> · si te pasas: 0 · y <b>+${EXACT}</b> por cada respuesta que clavas. Se juegan las rondas que queráis y se van sumando; el líder decide cuándo terminar.</p>
-  <p><b>Tema y dificultad:</b> antes de empezar se elige de qué van las preguntas (de todo, o solo cine, series, música, videojuegos, anime, cultura pop, deporte…) y si son fáciles, variadas o difíciles. Los puntitos de cada carta dicen cómo de difícil es esa pregunta.</p>
+  <p><b>Tema y dificultad:</b> antes de empezar se elige de qué van las preguntas (de todo, o solo cine, series, música, videojuegos, anime, películas de fantasía, cultura pop, deporte…) y si son fáciles, variadas o difíciles. Los puntitos de cada carta dicen cómo de difícil es esa pregunta.</p>
   <p><b>Jugar solo:</b> tú contra las preguntas, sin sala ni internet. También sirve para jugar todo el grupo como un único equipo con un móvil.</p>
   <p><b>Por equipos con un solo móvil:</b> sin sala ni internet. Os pasáis el móvil por turnos y cada equipo responde a sus preguntas.</p>
   <p><b>Con varios móviles:</b> uno crea la sala y los demás entran con el código. Modos: Todos juntos (las mismas preguntas a la vez), Cada uno (preguntas propias, a tu ritmo) y Equipos (como Cada uno, pero cada móvil es un equipo con su nombre, por ejemplo «Pepe y Juan»).</p>`;

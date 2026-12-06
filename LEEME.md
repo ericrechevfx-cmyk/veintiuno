@@ -43,6 +43,7 @@ Además de **De todo**, se puede jugar solo con preguntas de un tema:
 | Música | Grupos, cantantes, Eurovisión, instrumentos y solfeo. |
 | Videojuegos | Mario, Pokémon, Minecraft, Fortnite, consolas… |
 | Anime | Dragon Ball, Naruto, One Piece, Pokémon, Doraemon, Ghibli… Todas sus preguntas son exclusivas: el anime solo sale aquí. |
+| Películas de fantasía | El Señor de los Anillos, Harry Potter, Star Wars y otras sagas (Narnia, Dune, Piratas del Caribe…), a partes iguales. Sus preguntas nuevas solo salen aquí; las de estas sagas que ya había en Cine y en el banco general salen también aquí. |
 | Cultura pop | Cine, series, música, videojuegos y famosos, a partes iguales. |
 | Deporte | Fútbol, tenis, baloncesto, Juegos Olímpicos y récords. |
 | Ciencia y animales | Animales, cuerpo humano, espacio y tecnología. |
@@ -57,6 +58,7 @@ En los temas que mezclan varias cosas, cada parte sale **a partes iguales**: cad
 - **Ciencia y animales:** animales, cuerpo humano, y ciencia y tecnología.
 - **Geografía e historia:** geografía, e historia y actualidad.
 - **Trampas y récords:** trampas, récords, números enormes y acertijos.
+- **Películas de fantasía:** la Tierra Media, Harry Potter, Star Wars y otras fantasías.
 
 Las partes se definen con `g` en `TOPICS`, en `index.html`.
 
@@ -92,6 +94,6 @@ Los puntitos de cada carta (●●○) indican la dificultad de esa pregunta.
 
 ## Añadir preguntas
 
-Cada pregunta en `preguntas.js` es una línea: `["Categoría", "Pregunta", respuesta, "Explicación", dificultad]`. La categoría decide en qué tema sale (los temas y sus categorías están en `TOPICS`, en `index.html`). Si una pregunta de otra categoría también encaja en un tema, añade un sexto campo con sus etiquetas separadas por espacios: `cine`, `series`, `musica`, `videojuegos`, `deporte`, `pop` (famosos) o `trampa` (preguntas trampa: así no se delatan con la categoría). Por ejemplo, un récord de atletismo: `["Récords", "…", 10, "…", 2, "deporte"]`.
+Cada pregunta en `preguntas.js` es una línea: `["Categoría", "Pregunta", respuesta, "Explicación", dificultad]`. La categoría decide en qué tema sale (los temas y sus categorías están en `TOPICS`, en `index.html`). Si una pregunta de otra categoría también encaja en un tema, añade un sexto campo con sus etiquetas separadas por espacios: `cine`, `series`, `musica`, `videojuegos`, `deporte`, `pop` (famosos), `trampa` (preguntas trampa: así no se delatan con la categoría), o `tierramedia`, `potter`, `starwars` y `fantasia` (sagas que salen también en Películas de fantasía). Por ejemplo, un récord de atletismo: `["Récords", "…", 10, "…", 2, "deporte"]`.
 
-Las preguntas exclusivas de un tema van en `temas.js`, en la lista de su tema (`cine`, `series`, `musica`, `videojuegos`, `anime`, `pop`, `deporte`, `ciencia`, `mundo`), con el mismo formato de cinco campos. La respuesta tiene que ser un número entero del 0 al 10 (si el dato es más grande, pregunta en decenas, cientos o miles y di «redondeando»), y la dificultad 1 (fácil), 2 (media) o 3 (difícil). Si un dato puede cambiar con el tiempo, pon el año en la pregunta ("hasta 2025…").
+Las preguntas exclusivas de un tema van en `temas.js`, en la lista de su tema (`cine`, `series`, `musica`, `videojuegos`, `anime`, `fantasia`, `pop`, `deporte`, `ciencia`, `mundo`), con el mismo formato de cinco campos. Si una exclusiva también encaja en otro tema, puede llevar un sexto campo con etiquetas: así sale en los dos temas, pero nunca en «De todo». La respuesta tiene que ser un número entero del 0 al 10 (si el dato es más grande, pregunta en decenas, cientos o miles y di «redondeando»), y la dificultad 1 (fácil), 2 (media) o 3 (difícil). Si un dato puede cambiar con el tiempo, pon el año en la pregunta ("hasta 2025…").
