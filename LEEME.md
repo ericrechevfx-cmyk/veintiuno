@@ -1,6 +1,6 @@
 # Veintiuno
 
-Juego de preguntas para jugar con amigos, cada uno desde su móvil. Cada pregunta tiene como respuesta un número del 0 al 10: vas pidiendo preguntas, sumas lo que crees que vale cada una y te plantas cuando creas que estás cerca de 21. Al final, el líder desvela las respuestas una a una y se ve quién se ha pasado.
+Juego de preguntas para jugar con amigos, cada uno desde su móvil, por equipos con un solo móvil o tú solo. Cada pregunta tiene como respuesta un número del 0 al 10: vas pidiendo preguntas, sumas lo que crees que vale cada una y te plantas cuando creas que estás cerca de 21. Al final, el líder desvela las respuestas una a una y se ve quién se ha pasado.
 
 - **Jugar:** https://ericrechevfx-cmyk.github.io/veintiuno/
 - **Archivos:** `index.html` (el juego) y `preguntas.js` (el banco de preguntas).
@@ -11,7 +11,7 @@ No tiene servidor propio: los móviles se conectan entre sí (WebRTC) y usan el 
 
 1. Uno pulsa **Crear sala**: le sale un código de 4 letras. Esa persona es el **líder**.
 2. Los demás abren el enlace, ponen su nombre y el código. También pueden escanear el **código QR** del líder o abrir el enlace de **Invitar**.
-3. El líder elige el modo y la dificultad, y pulsa **Empezar**.
+3. El líder elige el modo, el tema y la dificultad, y pulsa **Empezar**.
 4. En cada pregunta marcas cuánto crees que es (0 a 10) y eliges **Otra pregunta** o **Me planto**.
 5. Cuando todos se han plantado, el líder pulsa **Siguiente** para desvelar las respuestas una a una.
 6. Se juegan las rondas que queráis: los puntos se van sumando hasta que el líder pulsa **Terminar y ver la clasificación**.
@@ -24,9 +24,31 @@ No tiene servidor propio: los móviles se conectan entre sí (WebRTC) y usan el 
 | Cada uno | Cada jugador recibe sus propias preguntas y va a su ritmo. |
 | Equipos | Igual que «Cada uno», pero cada móvil es un equipo. Al entrar se pone el nombre del equipo («Pepe y Juan»); en la sala se puede cambiar con **Cambiar nombre**. |
 
+### Jugar solo
+
+En la portada, **Jugar solo**: eliges tema y dificultad y juegas tú contra las preguntas, ronda tras ronda, sumando puntos. También sirve para jugar todo un grupo como un único equipo con un solo móvil. No hace falta sala ni internet una vez cargada la página.
+
 ### Un solo móvil (equipos por turnos)
 
-En la portada, **Jugar por equipos con un solo móvil**: se escriben los equipos («Pepe y Juan», «Sergio y Rodrigo»…) y la dificultad. Os pasáis el móvil por turnos: cada equipo ve su pregunta, marca cuánto cree que es y pide otra o se planta. No hace falta sala ni internet una vez cargada la página.
+En la portada, **Por equipos**: se escriben los equipos («Pepe y Juan», «Sergio y Rodrigo»…), el tema y la dificultad. Os pasáis el móvil por turnos: cada equipo ve su pregunta, marca cuánto cree que es y pide otra o se planta. No hace falta sala ni internet una vez cargada la página.
+
+### Temas
+
+Además de **De todo**, se puede jugar solo con preguntas de un tema:
+
+| Tema | Qué entra |
+|---|---|
+| Cine | Películas, sagas, actores y Óscar. |
+| Series | Series de siempre, de plataformas y dibujos animados. |
+| Música | Grupos, cantantes, Eurovisión, instrumentos y solfeo. |
+| Videojuegos | Mario, Pokémon, Minecraft, Fortnite, consolas… |
+| Cultura pop | Cine, series, música, videojuegos y famosos, mezclados. |
+| Deporte | Fútbol, tenis, baloncesto, Juegos Olímpicos y récords. |
+| Ciencia y animales | Animales, cuerpo humano, espacio y tecnología. |
+| Geografía e historia | Países, capitales, historia y actualidad. |
+| Trampas y récords | Preguntas trampa, acertijos, récords y números enormes. |
+
+Junto a cada tema sale cuántas preguntas tiene.
 
 ### Dificultad
 
@@ -50,7 +72,7 @@ Los puntitos de cada carta (●●○) indican la dificultad de esa pregunta.
 - El móvil del líder es la "mesa": tiene que tener la página abierta. Si recarga, la partida sigue.
 - Se puede entrar con la partida empezada: juegas desde la siguiente ronda.
 - Si alguien se va a mitad de ronda, el líder puede tocar su nombre arriba y **plantarlo** para seguir.
-- El móvil del líder recuerda qué preguntas han salido, para no repetirlas en partidas siguientes hasta que se acaben.
+- El móvil del líder recuerda qué preguntas han salido, para no repetirlas en partidas siguientes hasta que se acaben las de ese tema.
 
 ### Tipos de pregunta especiales
 
@@ -60,4 +82,4 @@ Los puntitos de cada carta (●●○) indican la dificultad de esa pregunta.
 
 ## Añadir preguntas
 
-Cada pregunta en `preguntas.js` es una línea: `["Categoría", "Pregunta", respuesta, "Explicación", dificultad]`. La respuesta tiene que ser un número entero del 0 al 10 (si el dato es más grande, pregunta en decenas, cientos o miles y di «redondeando»), y la dificultad 1 (fácil), 2 (media) o 3 (difícil). Si un dato puede cambiar con el tiempo, pon el año en la pregunta ("hasta 2025…").
+Cada pregunta en `preguntas.js` es una línea: `["Categoría", "Pregunta", respuesta, "Explicación", dificultad]`. La categoría decide en qué tema sale (los temas y sus categorías están en `TOPICS`, en `index.html`). Si una pregunta de otra categoría también encaja en un tema, añade un sexto campo con sus etiquetas separadas por espacios: `cine`, `series`, `musica`, `videojuegos`, `deporte` o `pop` (famosos). Por ejemplo, un récord de atletismo: `["Récords", "…", 10, "…", 2, "deporte"]`. La respuesta tiene que ser un número entero del 0 al 10 (si el dato es más grande, pregunta en decenas, cientos o miles y di «redondeando»), y la dificultad 1 (fácil), 2 (media) o 3 (difícil). Si un dato puede cambiar con el tiempo, pon el año en la pregunta ("hasta 2025…").

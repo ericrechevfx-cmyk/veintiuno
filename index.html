@@ -74,6 +74,12 @@ details summary{cursor:pointer;color:var(--muted);font-size:12px;letter-spacing:
 .seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
 .seg button{flex:1;padding:10px 4px;border-radius:9px;color:var(--muted);font-size:14px;font-weight:700}
 .seg button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
+.topics{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.topics button{display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:11px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-size:14px;font-weight:700;text-align:left}
+.topics button small{color:var(--dim);font-size:11px;font-weight:600}
+.topics button[aria-pressed=true]{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.topics button[aria-pressed=true] small{color:#8b8170}
+.btn small{display:block;font-size:13px;font-weight:600;opacity:.75;margin-top:2px}
 .list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .list li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
 .summary{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:4px}
@@ -242,6 +248,26 @@ const LEVELS = {
   variada:{n:"Variada", w:[0,.15,.45,.4], d:"Alguna fácil y muchas de las que te hacen dudar entre dos o tres números."},
   dificil:{n:"Difícil", w:[0,0,.3,.7], d:"Casi todas son datos que no sabes y tienes que deducir."}
 };
+// Temas: las categorías que entran y, para preguntas de otras categorías que también encajan,
+// las etiquetas del sexto campo de cada pregunta (por defecto, la clave del tema).
+const TOPICS = {
+  todo:{n:"De todo", d:"Preguntas de todos los temas, mezcladas."},
+  cine:{n:"Cine", cats:["Cine"], d:"Películas, sagas, actores y Óscar."},
+  series:{n:"Series", cats:["Series"], d:"Series de siempre, de plataformas y dibujos animados."},
+  musica:{n:"Música", cats:["Música"], d:"Grupos, cantantes, Eurovisión, instrumentos y solfeo."},
+  videojuegos:{n:"Videojuegos", cats:["Videojuegos"], d:"Mario, Pokémon, Minecraft, Fortnite, consolas y compañía."},
+  pop:{n:"Cultura pop", cats:["Cine","Series","Música","Videojuegos"], tags:["cine","series","musica","videojuegos","pop"], d:"Cine, series, música, videojuegos y famosos, todo mezclado."},
+  deporte:{n:"Deporte", cats:["Deporte"], d:"Fútbol, tenis, baloncesto, Juegos Olímpicos y récords."},
+  ciencia:{n:"Ciencia y animales", cats:["Ciencia","Animales","Cuerpo humano","Tecnología"], d:"Animales, cuerpo humano, espacio y tecnología."},
+  mundo:{n:"Geografía e historia", cats:["Geografía","Historia","Actualidad"], d:"Países, capitales, historia y actualidad."},
+  locas:{n:"Trampas y récords", cats:["Trampa","Récords","A lo grande","Lógica"], d:"Preguntas trampa, acertijos, récords y números enormes en decenas o cientos."}
+};
+const TOPIC_IDX = Object.fromEntries(Object.entries(TOPICS).map(([k,t])=>{
+  const tags = t.tags || [k];
+  return [k, PREGUNTAS.map((_,i)=>i).filter(i=>{ const q=PREGUNTAS[i];
+    return !t.cats || t.cats.includes(q[0]) || String(q[5]||"").split(" ").some(x=>tags.includes(x)); })];
+}));
+const topicOf = k => TOPICS[k] ? k : "todo";
 const dots = d => "●".repeat(d)+"○".repeat(3-d);
 const MAXQ = 10;                    // máximo de preguntas por mano y ronda
 const BJ = 30, EXACT = 2;           // 21 exacto vale 30; cada respuesta clavada, +2
@@ -250,16 +276,18 @@ const sumA = list => list.reduce((s,i)=>s+PREGUNTAS[i][2], 0);
 const sum = a => a.reduce((s,x)=>s+x, 0);
 // Identificador estable de cada pregunta (por su texto) para no repetirlas entre partidas.
 const QID = PREGUNTAS.map(q=>{ let h=5381; for(let i=0;i<q[1].length;i++) h=((h*33)^q[1].charCodeAt(i))>>>0; return h.toString(36); });
-// Reparte una pregunta que no haya salido en esta partida y, mientras queden, que este móvil no haya repartido antes.
+// Reparte una pregunta del tema de la partida que no haya salido en ella y, mientras queden, que este móvil no haya repartido antes.
 // Primero se sortea la dificultad según el nivel de la sala y luego una pregunta de esa dificultad.
 function drawQuestion(S){
-  const dealt = new Set(S.dealt), all = PREGUNTAS.map((_,i)=>i), w = (LEVELS[S.level]||LEVELS.variada).w;
-  let seen = new Set(prefs.get("seen")||[]);
-  const avail = useSeen => all.filter(i=>!dealt.has(i) && w[PREGUNTAS[i][4]]>0 && !(useSeen && seen.has(QID[i])));
+  const dealt = new Set(S.dealt), base = TOPIC_IDX[topicOf(S.topic)], w = (LEVELS[S.level]||LEVELS.variada).w;
+  const seen = new Set(prefs.get("seen")||[]);
+  const avail = useSeen => base.filter(i=>!dealt.has(i) && w[PREGUNTAS[i][4]]>0 && !(useSeen && seen.has(QID[i])));
   let pool = avail(true);
-  if(!pool.length){ seen = new Set(); pool = avail(false); }   // ya salieron todas las de este nivel: se vuelve a empezar
-  if(!pool.length) pool = all.filter(i=>!dealt.has(i));
-  if(!pool.length) pool = all;
+  // Ya salieron todas las de este tema y nivel: se olvidan solo esas y se vuelve a empezar con ellas.
+  if(!pool.length){ pool = avail(false); pool.forEach(i=>seen.delete(QID[i])); }
+  if(!pool.length) pool = base.filter(i=>!dealt.has(i));
+  if(!pool.length) pool = PREGUNTAS.map((_,i)=>i).filter(i=>!dealt.has(i));
+  if(!pool.length) pool = base;
   const by = [1,2,3].map(d=>pool.filter(i=>PREGUNTAS[i][4]===d));
   let r = Math.random()*[1,2,3].reduce((t,d)=>t+(by[d-1].length?w[d]:0), 0), pick = pool;
   for(const d of [1,2,3]){ if(!by[d-1].length || !w[d]) continue; r -= w[d]; if(r<0){ pick = by[d-1]; break; } }
@@ -272,13 +300,14 @@ function drawQuestion(S){
 const Game = {
   S:null,
   create(code, hostName){
-    this.S = {code, phase:"lobby", mode:"juntos", level:"variada", round:0,
+    this.S = {code, phase:"lobby", mode:"juntos", level:"variada", topic:"todo", round:0,
       players:[{id:myPid, name:hostName, connected:true}],
       hands:[], shared:[], dealt:[], steps:[], step:0, last:null, scores:{}, ev:{seq:0}};
   },
   // Un solo móvil: cada "jugador" es un equipo que juega en este mismo móvil, por turnos.
-  createLocal(names, level){
-    this.S = {code:"", local:true, phase:"lobby", mode:"turnos", level, round:0, turn:null,
+  // Jugar solo es lo mismo con una única mano.
+  createLocal(names, level, topic, single){
+    this.S = {code:"", local:true, single:!!single, phase:"lobby", mode:"turnos", level, topic:topicOf(topic), round:0, turn:null,
       players:names.map((n,i)=>({id:"eq"+i, name:n, connected:true})),
       hands:[], shared:[], dealt:[], steps:[], step:0, last:null, scores:{}, ev:{seq:0}};
   },
@@ -341,6 +370,7 @@ const Game = {
         if(!host || S.phase!=="lobby") return;
         if(MODES[m.mode]) S.mode=m.mode;
         if(LEVELS[m.level]) S.level=m.level;
+        if(TOPICS[m.topic]) S.topic=m.topic;
         break;
       case "rename": {
         const name=String(m.name||"").slice(0,NAME_MAX).trim();
@@ -409,8 +439,8 @@ const Game = {
   },
   view(forId){
     const S=this.S, h=this.hand(forId), Q=i=>({c:PREGUNTAS[i][0], t:PREGUNTAS[i][1], d:PREGUNTAS[i][4]});
-    const v = {code:S.code, phase:S.phase, mode:S.mode, level:S.level||"variada", round:S.round, host:myPid, ev:S.ev,
-      local:!!S.local, turn:S.turn||null,
+    const v = {code:S.code, phase:S.phase, mode:S.mode, level:S.level||"variada", topic:topicOf(S.topic), round:S.round, host:myPid, ev:S.ev,
+      local:!!S.local, single:!!S.single, turn:S.turn||null,
       scores:S.scores, last:S.last,
       players:S.players.map(p=>({id:p.id, name:p.name, connected:p.connected})),
       hands:S.hands.map(x=>({id:x.id, name:x.name, n:x.qs.length, a:x.gs.length, stood:x.stood}))};
@@ -473,10 +503,10 @@ const net = {
   },
   dropPlayer(id){ const c=this.conns.get(id); if(c){ try{c.send({t:"reject", why:"El líder te ha sacado de la sala."}); setTimeout(()=>c.close(),300);}catch{} this.conns.delete(id);} },
   // Un solo móvil: la partida corre aquí mismo, sin red. La pantalla es la del equipo al que le toca.
-  local(names, level, restore){
+  local(names, level, topic, single, restore){
     this.role="local";
     if(restore) Game.S=restore;
-    else { Game.createLocal(names, level); Game.newGame(); }
+    else { Game.createLocal(names, level, topic, single); Game.newGame(); }
     store.set("session",{role:"local"});
     this.broadcast();
   },
@@ -484,7 +514,9 @@ const net = {
     if(this.role!=="host" && this.role!=="local") return;
     store.set("hostState", Game.S);
     for(const [pid,c] of this.conns){ if(c.open){ try{ c.send({t:"state", v:Game.view(pid)}); }catch{} } }
-    onState(Game.view(this.role==="local" && Game.S.turn ? Game.S.turn : myPid));
+    // Un solo móvil: se ve la pantalla del equipo al que le toca. Jugando solo, siempre la de su única mano.
+    const S=Game.S, solo=S.single && S.players[0];
+    onState(Game.view(this.role!=="local" ? myPid : S.turn || (solo ? solo.id : myPid)));
   },
 
   join(code, name){
@@ -528,7 +560,9 @@ const net = {
 /* ============ interfaz ============ */
 let view=null, homeError="", draft={key:null, g:null}, lastCardKey="", lastRevKey="", sentKey="";
 // Un solo móvil: equipos y dificultad de la pantalla de inicio, y qué turno ya se ha enseñado.
-let localTeams=null, localLevel=null, ackKey="", lastTurn=null, lastTurnRound=0;
+let localTeams=null, localLevel=null, localTopic=null, ackKey="", lastTurn=null, lastTurnRound=0;
+// Jugar solo: tema y dificultad elegidos.
+let soloTopic=null, soloLevel=null;
 const app = $("#app");
 const isHost = () => view && view.host===myPid;
 const nameOf = id => { const p = view && view.players.find(x=>x.id===id); return p ? p.name : "Alguien"; };
@@ -540,7 +574,7 @@ function handName(id){
   return h ? h.name : "Alguien";
 }
 const handLabel = id => esc(handName(id));
-const teams = () => view.mode==="equipos" || view.mode==="turnos";
+const teams = () => !view.single && (view.mode==="equipos" || view.mode==="turnos");
 const plural = (n, a, b) => n===1 ? a : b;
 
 function leaveTo(f){ net.stop(); store.del("session"); store.del("hostState"); view=null; f(); }
@@ -562,14 +596,35 @@ const RULES = `
     <li>Cuando todos se han plantado, el líder desvela las respuestas una a una. Cuenta la suma real, no la que creías.</li>
   </ol>
   <p><b>Puntos por ronda:</b> tu suma si no pasas de 21 · 21 exacto: <b>${BJ}</b> · si te pasas: 0 · y <b>+${EXACT}</b> por cada respuesta que clavas. Se juegan las rondas que queráis y se van sumando; el líder decide cuándo terminar.</p>
-  <p><b>Dificultad:</b> el líder elige Fácil, Variada o Difícil. Los puntitos de cada carta dicen cómo de difícil es esa pregunta.</p>
-  <p><b>Modos:</b> Todos juntos (las mismas preguntas a la vez), Cada uno (preguntas propias, a tu ritmo) y Equipos (como Cada uno, pero cada móvil es un equipo con su nombre, por ejemplo «Pepe y Juan»).</p>
-  <p><b>Un solo móvil:</b> para jugar por equipos sin sala ni internet. Os pasáis el móvil por turnos y cada equipo responde a sus preguntas.</p>`;
+  <p><b>Tema y dificultad:</b> antes de empezar se elige de qué van las preguntas (de todo, o solo cine, series, música, videojuegos, cultura pop, deporte…) y si son fáciles, variadas o difíciles. Los puntitos de cada carta dicen cómo de difícil es esa pregunta.</p>
+  <p><b>Jugar solo:</b> tú contra las preguntas, sin sala ni internet. También sirve para jugar todo el grupo como un único equipo con un móvil.</p>
+  <p><b>Por equipos con un solo móvil:</b> sin sala ni internet. Os pasáis el móvil por turnos y cada equipo responde a sus preguntas.</p>
+  <p><b>Con varios móviles:</b> uno crea la sala y los demás entran con el código. Modos: Todos juntos (las mismas preguntas a la vez), Cada uno (preguntas propias, a tu ritmo) y Equipos (como Cada uno, pero cada móvil es un equipo con su nombre, por ejemplo «Pepe y Juan»).</p>`;
 
 function renderHome(){
   closeSheets();
   const saved = prefs.get("name")||"";
   const hashCode = (location.hash.replace("#","").toUpperCase().match(/^[A-Z]{4}$/)||[""])[0];
+  const oneMobile = `
+    <div class="stack">
+      <span class="label">Con un solo móvil</span>
+      <button class="btn" id="soloBtn">Jugar solo<small>Tú, o todo el grupo como un equipo</small></button>
+      <button class="btn alt" id="localBtn">Por equipos<small>Os pasáis el móvil por turnos</small></button>
+    </div>`;
+  // Si se entra con el enlace de una sala, lo primero es lo de entrar en ella.
+  const rooms = `
+    <div class="stack">
+      <span class="label">Con varios móviles</span>
+      <label class="lede" for="nm">Tu nombre o el de tu equipo</label>
+      <input id="nm" maxlength="${NAME_MAX}" autocomplete="nickname" placeholder="Ana, o Pepe y Juan" value="${esc(saved)}">
+      <label class="lede" for="cd">Código de sala</label>
+      <div class="row">
+        <input id="cd" maxlength="4" placeholder="ABCD" autocapitalize="characters" autocomplete="off" style="flex:1;min-width:0;text-transform:uppercase;letter-spacing:.3em" value="${hashCode}">
+        <button class="btn" id="joinBtn" style="flex:0 0 auto">Entrar</button>
+      </div>
+      <button class="btn line" id="hostBtn">Crear sala</button>
+      <p class="err" id="err">${esc(homeError)}</p>
+    </div>`;
   app.innerHTML = `
   <main class="wrap">
     <div class="hero" aria-hidden="true">
@@ -580,20 +635,7 @@ function renderHome(){
       <h1>Veintiuno</h1>
       <p class="lede">Preguntas con respuesta del 0 al 10. Suma sin pasarte de 21.</p>
     </div>
-    <div class="stack">
-      <label class="label" for="nm">Tu nombre o el de tu equipo</label>
-      <input id="nm" maxlength="${NAME_MAX}" autocomplete="nickname" placeholder="Ana, o Pepe y Juan" value="${esc(saved)}">
-    </div>
-    <div class="stack">
-      <label class="label" for="cd">Código de sala</label>
-      <div class="row">
-        <input id="cd" maxlength="4" placeholder="ABCD" autocapitalize="characters" autocomplete="off" style="flex:1;min-width:0;text-transform:uppercase;letter-spacing:.3em" value="${hashCode}">
-        <button class="btn" id="joinBtn" style="flex:0 0 auto">Entrar</button>
-      </div>
-    </div>
-    <button class="btn alt" id="hostBtn">Crear sala</button>
-    <button class="btn line" id="localBtn">Jugar por equipos con un solo móvil</button>
-    <p class="err" id="err">${esc(homeError)}</p>
+    ${hashCode ? rooms+oneMobile : oneMobile+rooms}
     <details class="rules"><summary>Cómo se juega</summary>${RULES}</details>
     <p class="foot">${PREGUNTAS.length} preguntas</p>
   </main>`;
@@ -605,13 +647,53 @@ function renderHome(){
   $("#joinBtn").onclick = join;
   $("#cd").onkeydown = e=>{ if(e.key==="Enter") join(); };
   $("#localBtn").onclick = ()=>{ homeError=""; renderLocal(); };
+  $("#soloBtn").onclick = ()=>{ homeError=""; renderSingle(); };
+}
+
+/* ---------- elegir tema y dificultad ---------- */
+const topicPicker = cur => `<div class="stack"><span class="label">Tema</span>
+  <div class="topics">${Object.entries(TOPICS).map(([k,t])=>`<button data-topic="${k}" aria-pressed="${cur===k}">${t.n}<small>${TOPIC_IDX[k].length}</small></button>`).join("")}</div>
+  <p class="lede">${TOPICS[cur].d}</p></div>`;
+const levelPicker = cur => `<div class="stack"><span class="label">Dificultad</span>
+  <div class="seg">${Object.entries(LEVELS).map(([k,l])=>`<button data-level="${k}" aria-pressed="${cur===k}">${l.n}</button>`).join("")}</div>
+  <p class="lede">${LEVELS[cur].d}</p></div>`;
+function bindPickers(onTopic, onLevel){
+  app.querySelectorAll("[data-topic]").forEach(b=>b.onclick=()=>onTopic(b.dataset.topic));
+  app.querySelectorAll("[data-level]").forEach(b=>b.onclick=()=>onLevel(b.dataset.level));
+}
+const savedTopic = key => topicOf(prefs.get(key));
+const savedLevel = key => LEVELS[prefs.get(key)] ? prefs.get(key) : "variada";
+
+/* ---------- jugar solo ---------- */
+function renderSingle(){
+  closeSheets();
+  if(!TOPICS[soloTopic]) soloTopic = savedTopic("soloTopic");
+  if(!LEVELS[soloLevel]) soloLevel = savedLevel("soloLevel");
+  app.innerHTML = `
+  <main class="wrap">
+    <div class="row" style="justify-content:space-between"><span class="label">Un jugador</span><button class="btn ghost" id="back">Volver</button></div>
+    <div class="stack" style="gap:8px">
+      <h2 class="title" style="text-align:left">Jugar solo</h2>
+      <p class="lede">Tú contra las preguntas, ronda tras ronda: pide preguntas hasta acercarte a 21 sin pasarte. Si jugáis varios, decidid juntos cada respuesta como un solo equipo.</p>
+    </div>
+    ${topicPicker(soloTopic)}
+    ${levelPicker(soloLevel)}
+    <div class="dock"><button class="btn" id="go">Empezar</button></div>
+  </main>`;
+  $("#back").onclick=renderHome;
+  bindPickers(t=>{ soloTopic=t; renderSingle(); }, l=>{ soloLevel=l; renderSingle(); });
+  $("#go").onclick=()=>{
+    prefs.set("soloTopic",soloTopic); prefs.set("soloLevel",soloLevel);
+    ackKey=""; lastTurn=null; keepAwake(); net.local(["Tú"], soloLevel, soloTopic, true);
+  };
 }
 
 /* ---------- un solo móvil: equipos ---------- */
 function renderLocal(){
   closeSheets();
   if(!localTeams) localTeams = prefs.get("localTeams") || ["",""];
-  if(!localLevel || !LEVELS[localLevel]) localLevel = LEVELS[prefs.get("localLevel")] ? prefs.get("localLevel") : "variada";
+  if(!LEVELS[localLevel]) localLevel = savedLevel("localLevel");
+  if(!TOPICS[localTopic]) localTopic = savedTopic("localTopic");
   app.innerHTML = `
   <main class="wrap">
     <div class="row" style="justify-content:space-between"><span class="label">Un solo móvil</span><button class="btn ghost" id="back">Volver</button></div>
@@ -624,21 +706,20 @@ function renderLocal(){
         ${localTeams.length>1?`<button class="btn ghost" data-del="${i}">Quitar</button>`:""}</div>`).join("")}
       ${localTeams.length<8?`<button class="btn line" id="add">+ Añadir equipo</button>`:""}
     </div>
-    <div class="stack"><span class="label">Dificultad</span>
-      <div class="seg">${Object.entries(LEVELS).map(([k,l])=>`<button data-level="${k}" aria-pressed="${localLevel===k}">${l.n}</button>`).join("")}</div>
-      <p class="lede">${LEVELS[localLevel].d}</p></div>
+    ${topicPicker(localTopic)}
+    ${levelPicker(localLevel)}
     <div class="dock"><button class="btn" id="go">Empezar</button></div>
   </main>`;
   const sync = ()=>app.querySelectorAll("[data-i]").forEach(inp=>localTeams[+inp.dataset.i]=inp.value);
   $("#back").onclick=()=>{ sync(); prefs.set("localTeams",localTeams); renderHome(); };
   app.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ sync(); localTeams.splice(+b.dataset.del,1); renderLocal(); });
   const add=$("#add"); if(add) add.onclick=()=>{ sync(); localTeams.push(""); renderLocal(); const ins=app.querySelectorAll("[data-i]"); ins[ins.length-1].focus(); };
-  app.querySelectorAll("[data-level]").forEach(b=>b.onclick=()=>{ sync(); localLevel=b.dataset.level; renderLocal(); });
+  bindPickers(t=>{ sync(); localTopic=t; renderLocal(); }, l=>{ sync(); localLevel=l; renderLocal(); });
   $("#go").onclick=()=>{
     sync();
     const names = localTeams.map((t,i)=>t.trim().slice(0,NAME_MAX) || `Equipo ${i+1}`);
-    prefs.set("localTeams",localTeams); prefs.set("localLevel",localLevel);
-    ackKey=""; lastTurn=null; keepAwake(); net.local(names, localLevel);
+    prefs.set("localTeams",localTeams); prefs.set("localLevel",localLevel); prefs.set("localTopic",localTopic);
+    ackKey=""; lastTurn=null; keepAwake(); net.local(names, localLevel, localTopic, false);
   };
 }
 // Antes de cada turno, una pantalla para pasar el móvil sin enseñar la pregunta.
@@ -663,7 +744,7 @@ function renderWaiting(code){
 }
 
 function onState(v){
-  const prev = view; view = v;
+  const prev = view; view = v; v.topic = topicOf(v.topic);
   if(v.code){ if(location.hash.slice(1)!==v.code) history.replaceState(null,"","#"+v.code); }
   else if(location.hash) history.replaceState(null,"",location.pathname+location.search);
   render(prev);
@@ -698,12 +779,13 @@ function openMenu(){
   const host=isHost(), local=view.local;
   const ov=sheet(`<p class="q">¿Salir?</p><p class="lede">${local?"Se acaba la partida.":host?"Eres el líder: si sales, se acaba la partida para todos.":"Puedes volver a entrar con el mismo código."}</p>
     <div class="row"><button class="btn line" data-no>Seguir</button><button class="btn" data-yes>Salir</button></div>
-    ${host && view.phase!=="lobby" ? `<button class="btn ghost" data-lobby style="align-self:center">${local?"Cambiar los equipos":"Volver a la sala"}</button>`:""}`);
+    ${host && view.phase!=="lobby" ? `<button class="btn ghost" data-lobby style="align-self:center">${backLabel()}</button>`:""}`);
   ov.querySelector("[data-no]").onclick=()=>ov.remove();
   ov.querySelector("[data-yes]").onclick=()=>{ ov.remove(); leave(); };
   const lob=ov.querySelector("[data-lobby]"); if(lob) lob.onclick=()=>{ ov.remove(); toLobby(); };
 }
-const toLobby = () => view.local ? leaveTo(renderLocal) : net.send({t:"lobby"});
+const toLobby = () => view.local ? leaveTo(view.single ? renderSingle : renderLocal) : net.send({t:"lobby"});
+const backLabel = () => view.single ? "Cambiar el tema" : view.local ? "Cambiar los equipos" : "Volver a la sala";
 async function showQR(link){
   const ov=sheet(`<p class="q">Escanea y entra</p><div class="qr" id="qr">Cargando…</div><p class="lede">${esc(link)}</p><button class="btn line" data-no>Cerrar</button>`);
   ov.querySelector("[data-no]").onclick=()=>ov.remove();
@@ -727,10 +809,9 @@ function renderLobby(){
     ${host ? `<div class="stack"><span class="label">Modo de juego</span>
       <div class="seg">${Object.entries(MODES).map(([k,m])=>`<button data-mode="${k}" aria-pressed="${v.mode===k}">${m.n}</button>`).join("")}</div>
       <p class="lede">${MODES[v.mode].d}</p></div>
-    <div class="stack"><span class="label">Dificultad</span>
-      <div class="seg">${Object.entries(LEVELS).map(([k,l])=>`<button data-level="${k}" aria-pressed="${v.level===k}">${l.n}</button>`).join("")}</div>
-      <p class="lede">${LEVELS[v.level].d}</p></div>`
-    : `<div class="summary"><span class="label">Modo</span><b>${MODES[v.mode].n} · dificultad ${LEVELS[v.level].n.toLowerCase()}</b><span class="lede">${MODES[v.mode].d}</span></div>`}
+    ${topicPicker(v.topic)}
+    ${levelPicker(v.level)}`
+    : `<div class="summary"><span class="label">Modo</span><b>${MODES[v.mode].n} · ${TOPICS[v.topic].n} · dificultad ${LEVELS[v.level].n.toLowerCase()}</b><span class="lede">${MODES[v.mode].d}</span></div>`}
     <div class="stack"><span class="label">${eq?"Equipos":"Jugadores"} · ${v.players.length}</span>
       <ul class="list">${v.players.map(p=>`
         <li class="${p.connected?"":"off"}"><span>${esc(p.name)} ${p.id===myPid?'<span class="tag">· tú</span>':""} ${p.id===v.host?'<span class="tag">· líder</span>':""}</span>
@@ -749,7 +830,7 @@ function renderLobby(){
   };
   if(host){
     app.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>net.send({t:"cfg", mode:b.dataset.mode}));
-    app.querySelectorAll("[data-level]").forEach(b=>b.onclick=()=>net.send({t:"cfg", level:b.dataset.level}));
+    bindPickers(t=>net.send({t:"cfg", topic:t}), l=>net.send({t:"cfg", level:l}));
     app.querySelectorAll("[data-kick]").forEach(b=>b.onclick=()=>net.send({t:"kick", id:b.dataset.kick}));
     $("#go").onclick=()=>{ keepAwake(); net.send({t:"start"}); };
   }
@@ -773,11 +854,13 @@ function setMyName(n){
 
 /* ---------- jugar ---------- */
 function hud(){
-  return `<div class="hud"><div class="r">Ronda ${view.round}</div><button class="btn ghost" id="menu">Salir</button></div>`;
+  const t = view.topic!=="todo" ? `<small>${esc(TOPICS[view.topic].n)}</small>` : "";
+  return `<div class="hud"><div class="r">Ronda ${view.round}${t}</div><button class="btn ghost" id="menu">Salir</button></div>`;
 }
 // Estado de cada mano: pensando, listo (modo juntos, esperando a los demás) o plantado.
 function whoHtml(){
   const v=view, host=isHost();
+  if(v.single) return "";
   return `<div class="who">${v.hands.map(h=>{
     const st = h.stood ? "plantado" : v.local ? (h.id===v.turn ? "pensando" : "espera") : (v.mode==="juntos" && h.a===h.n) ? "listo" : "pensando";
     const off = !(v.players.find(p=>p.id===h.id)||{}).connected;
@@ -821,7 +904,7 @@ function renderPlay(){
       const g = draft.key===key ? draft.g : null;
       const isNew = key!==lastCardKey; lastCardKey=key;
       const sent = sentKey===key;
-      body = `${v.local?`<div class="turnline"><span class="label">Turno de</span><b>${esc(handName(me.id))}</b></div>`:""}
+      body = `${v.local && !v.single?`<div class="turnline"><span class="label">Turno de</span><b>${esc(handName(me.id))}</b></div>`:""}
         <section class="qcard tall ${isNew?"deal":""}">
           <div class="cat"><span>${esc(q.c)} <i class="dots" title="Dificultad">${dots(q.d)}</i></span><span>Pregunta ${n}</span></div>
           <p class="q">${esc(q.t)}</p>
@@ -901,7 +984,7 @@ function renderReveal(){
   } else {
     const ok=r.g===a;
     head = `<span class="label">${handLabel(r.hand)} · pregunta ${r.j+1} de ${r.n}</span>`;
-    said = `<div class="said ${isNew?"late":""}"><span class="label">${teams()?"Dijeron":"Dijo"}</span><b>${r.g ?? "—"}</b>${ok?`<em>¡Clavada! +${EXACT}</em>`:`<span class="no">${r.g==null?"":r.g>a?`${r.g-a} de más`:`${a-r.g} de menos`}</span>`}</div>`;
+    said = `<div class="said ${isNew?"late":""}"><span class="label">${v.single?"Dijiste":teams()?"Dijeron":"Dijo"}</span><b>${r.g ?? "—"}</b>${ok?`<em>¡Clavada! +${EXACT}</em>`:`<span class="no">${r.g==null?"":r.g>a?`${r.g-a} de más`:`${a-r.g} de menos`}</span>`}</div>`;
     rows = v.hands.map(h=>{
       const x=r.rows.find(y=>y.id===h.id), cls = x.run>21?"bust":x.run===21?"bj":"";
       const mine=h.id===myPid;
@@ -948,7 +1031,9 @@ function reviewHtml(){
 function renderResults(){
   const v=view, host=isHost(), L=v.last||[], rk=ranks(L, x=>x.pts);
   const top=L.filter(x=>x.pts===(L[0]||{}).pts && x.pts>0);
-  const title = !L.length ? "Ronda terminada" : top.length===0 ? "Todos se pasaron" : top.length>1 ? "Empate" : `Gana ${esc(handName(top[0].id))}`;
+  const one = v.single && L[0];
+  const title = one ? (one.total>21 ? "Te has pasado" : one.total===21 ? "¡21 exacto!" : `+${one.pts} puntos`)
+    : !L.length ? "Ronda terminada" : top.length===0 ? "Todos se pasaron" : top.length>1 ? "Empate" : `Gana ${esc(handName(top[0].id))}`;
   const bj = L.some(x=>x.total===21);
   app.innerHTML = `
   <main class="wrap">
@@ -965,34 +1050,36 @@ function renderResults(){
     ${reviewHtml()}
     <div class="dock">
       ${host ? `<button class="btn" id="go">Otra ronda</button>
-                <button class="btn ghost" id="end" style="align-self:center">Terminar y ver la clasificación</button>`
+                <button class="btn ghost" id="end" style="align-self:center">${v.single?"Terminar la partida":"Terminar y ver la clasificación"}</button>`
              : `<p class="lede">Esperando a que ${esc(leaderName())} siga.</p>`}
     </div>
   </main>`;
   $("#menu").onclick=openMenu;
   const go=$("#go"); if(go) go.onclick=()=>net.send({t:"round"});
-  const end=$("#end"); if(end) end.onclick=()=>confirmSheet("¿Terminar?", "Se cierra la partida y se ve la clasificación final.", "Terminar", ()=>net.send({t:"end"}));
+  const end=$("#end"); if(end) end.onclick=()=>confirmSheet("¿Terminar?", v.single?"Se cierra la partida y ves los puntos que has hecho.":"Se cierra la partida y se ve la clasificación final.", "Terminar", ()=>net.send({t:"end"}));
 }
 function renderFinal(){
   const v=view, host=isHost();
   const ids = Object.keys(v.scores).sort((a,b)=>v.scores[b]-v.scores[a]);
   const rk = ranks(ids, id=>v.scores[id]), best = ids.filter(id=>v.scores[id]===v.scores[ids[0]]);
-  const title = !ids.length ? "Fin" : best.length>1 ? "Empate" : `Gana ${esc(handName(best[0]))}`;
+  const solo = v.single ? (v.scores[ids[0]]||0) : null;
+  const title = solo!=null ? `${solo} ${plural(solo,"punto","puntos")}` : !ids.length ? "Fin" : best.length>1 ? "Empate" : `Gana ${esc(handName(best[0]))}`;
   app.innerHTML = `
   <main class="wrap">
-    <div class="row" style="justify-content:space-between"><span class="label">Clasificación final</span><button class="btn ghost" id="menu">Salir</button></div>
+    <div class="row" style="justify-content:space-between"><span class="label">${solo!=null?"Fin de la partida":"Clasificación final"}</span><button class="btn ghost" id="menu">Salir</button></div>
     <div class="hero" aria-hidden="true">
       <div class="pc a"><i>♥</i><b>2</b><i>♥</i></div>
       <div class="pc b"><i>♠</i><b>1</b><i>♠</i></div>
     </div>
     <p class="title gold">${title}</p>
-    ${best.length>1?`<p class="lede center">${best.map(id=>esc(handName(id))).join(" y ")}, con ${v.scores[best[0]]} puntos.</p>`:""}
+    ${solo!=null ? `<p class="lede center">En ${v.round} ${plural(v.round,"ronda","rondas")}: ${(solo/Math.max(1,v.round)).toFixed(1).replace(".",",")} puntos de media.</p>`
+    : `${best.length>1?`<p class="lede center">${best.map(id=>esc(handName(id))).join(" y ")}, con ${v.scores[best[0]]} puntos.</p>`:""}
     <ul class="board">${ids.map((id,i)=>`
       <li class="${id===myPid?"me":""}"><span class="rk">${rk[i]}</span><span class="nm">${handLabel(id)}</span><span></span><span class="acc">${v.scores[id]}</span></li>`).join("")}
-    </ul>
+    </ul>`}
     ${reviewHtml()}
     <div class="dock">
-      ${host ? `<button class="btn" id="again">Otra partida</button><button class="btn ghost" id="lobby" style="align-self:center">${v.local?"Cambiar los equipos":"Volver a la sala"}</button>`
+      ${host ? `<button class="btn" id="again">Otra partida</button><button class="btn ghost" id="lobby" style="align-self:center">${backLabel()}</button>`
              : `<p class="lede">${esc(leaderName())} decide si jugáis otra.</p>`}
     </div>
   </main>`;
@@ -1005,7 +1092,7 @@ function renderFinal(){
 (function boot(){
   const s=store.get("session");
   if(s && s.role==="host"){ const st=store.get("hostState"); if(st && st.code===s.code){ st.players.forEach(p=>{ if(p.id!==myPid) p.connected=false; }); net.host(s.code, s.name, st); return; } }
-  if(s && s.role==="local"){ const st=store.get("hostState"); if(st && st.local){ net.local(null, null, st); return; } }
+  if(s && s.role==="local"){ const st=store.get("hostState"); if(st && st.local){ net.local(null, null, null, null, st); return; } }
   if(s && s.role==="guest"){ const h=location.hash.slice(1).toUpperCase(); if(!h || h===s.code){ net.join(s.code, s.name); renderWaiting(s.code); return; } }
   renderHome();
 })();
