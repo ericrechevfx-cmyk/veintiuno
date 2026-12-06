@@ -54,7 +54,7 @@ const PREGUNTAS = [
 
 /* ---------- Series ---------- */
 ["Series","¿Cuántas temporadas tiene 'Stranger Things'?",5,"La quinta y última se estrenó a finales de 2025.",2],
-["Series","¿Cuántas temporadas tiene 'Juego de Tronos'?",8,"De 2011 a 2019.",2,"tronos"],
+["Series","¿Cuántas temporadas tiene 'Juego de Tronos'?",8,"De 2011 a 2019.",2],
 ["Series","¿Cuántas temporadas tiene 'Breaking Bad'?",5,"De 2008 a 2013.",2],
 ["Series","¿Cuántas temporadas tiene 'Friends'?",10,"De 1994 a 2004.",2],
 ["Series","¿Cuántos amigos protagonizan 'Friends'?",6,"Rachel, Monica, Phoebe, Joey, Chandler y Ross.",1],
@@ -536,7 +536,7 @@ const PREGUNTAS = [
 ["Cultura","¿Cuántos días dura la fiesta judía de Janucá?",8,"Ocho noches, una vela más cada noche.",3],
 ["Cultura","¿Cuántos colores tiene la bandera arcoíris LGTBI más habitual?",6,"Rojo, naranja, amarillo, verde, azul y morado.",2],
 ["Cultura","¿Cuántas partes tiene 'Don Quijote de la Mancha'?",2,"La primera es de 1605 y la segunda de 1615.",1],
-["Cultura","¿Cuántos libros de 'Canción de hielo y fuego' (Juego de Tronos) ha publicado George R. R. Martin hasta 2026?",5,"'Vientos de invierno' sigue sin salir.",2,"tronos"],
+["Cultura","¿Cuántos libros de 'Canción de hielo y fuego' (Juego de Tronos) ha publicado George R. R. Martin hasta 2026?",5,"'Vientos de invierno' sigue sin salir.",2],
 ["Cultura","¿Cuántos libros de 'Los juegos del hambre' se habían publicado hasta 2025?",5,"La trilogía y dos precuelas: 'Balada de pájaros cantores y serpientes' y 'Amanecer en la cosecha'.",3,"fantasia"],
 ["Cultura","¿Cuántos libros tiene 'Las crónicas de Narnia'?",7,"De 'El sobrino del mago' a 'La última batalla'.",2,"fantasia"],
 ["Cultura","¿Cuántos libros de 'Millennium' escribió Stieg Larsson?",3,"Murió antes de verlos publicados. Los siguientes son de otros autores.",2],
