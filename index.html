@@ -262,6 +262,7 @@ const TOPICS = {
   series:{n:"Series", cats:["Series"], d:"Series de siempre, de plataformas y dibujos animados."},
   musica:{n:"Música", cats:["Música"], d:"Grupos, cantantes, Eurovisión, instrumentos y solfeo."},
   videojuegos:{n:"Videojuegos", cats:["Videojuegos"], d:"Mario, Pokémon, Minecraft, Fortnite, consolas y compañía."},
+  anime:{n:"Anime", cats:["Anime"], d:"Dragon Ball, Naruto, One Piece, Pokémon, Doraemon, Ghibli y mucho más."},
   pop:{n:"Cultura pop", cats:["Cine","Series","Música","Videojuegos"], tags:["cine","series","musica","videojuegos","pop"], g:{"Cultura pop":"Famosos"}, d:"Cine, series, música, videojuegos y famosos, a partes iguales."},
   deporte:{n:"Deporte", cats:["Deporte"], d:"Fútbol, tenis, baloncesto, Juegos Olímpicos y récords."},
   ciencia:{n:"Ciencia y animales", cats:["Ciencia","Animales","Cuerpo humano","Tecnología"], g:{"Tecnología":"Ciencia"}, d:"Animales, cuerpo humano, espacio y tecnología."},
@@ -622,7 +623,7 @@ const RULES = `
     <li>Cuando todos se han plantado, el líder desvela las respuestas una a una. Cuenta la suma real, no la que creías.</li>
   </ol>
   <p><b>Puntos por ronda:</b> tu suma si no pasas de 21 · 21 exacto: <b>${BJ}</b> · si te pasas: 0 · y <b>+${EXACT}</b> por cada respuesta que clavas. Se juegan las rondas que queráis y se van sumando; el líder decide cuándo terminar.</p>
-  <p><b>Tema y dificultad:</b> antes de empezar se elige de qué van las preguntas (de todo, o solo cine, series, música, videojuegos, cultura pop, deporte…) y si son fáciles, variadas o difíciles. Los puntitos de cada carta dicen cómo de difícil es esa pregunta.</p>
+  <p><b>Tema y dificultad:</b> antes de empezar se elige de qué van las preguntas (de todo, o solo cine, series, música, videojuegos, anime, cultura pop, deporte…) y si son fáciles, variadas o difíciles. Los puntitos de cada carta dicen cómo de difícil es esa pregunta.</p>
   <p><b>Jugar solo:</b> tú contra las preguntas, sin sala ni internet. También sirve para jugar todo el grupo como un único equipo con un móvil.</p>
   <p><b>Por equipos con un solo móvil:</b> sin sala ni internet. Os pasáis el móvil por turnos y cada equipo responde a sus preguntas.</p>
   <p><b>Con varios móviles:</b> uno crea la sala y los demás entran con el código. Modos: Todos juntos (las mismas preguntas a la vez), Cada uno (preguntas propias, a tu ritmo) y Equipos (como Cada uno, pero cada móvil es un equipo con su nombre, por ejemplo «Pepe y Juan»).</p>`;
@@ -680,6 +681,7 @@ function renderHome(){
 const topicPicker = cur => `<div class="stack"><span class="label">Tema</span>
   <div class="topics">${Object.entries(TOPICS).map(([k,t])=>`<button data-topic="${k}" aria-pressed="${cur===k}">${t.n}<small>${TOPIC_IDX[k].length}</small></button>`).join("")}</div>
   <p class="lede">${TOPICS[cur].d} ${cur==="todo" ? `Las exclusivas de cada tema no salen aquí.`
+    : EXCL_N[cur] && EXCL_N[cur]===TOPIC_IDX[cur].length ? `${TOPIC_IDX[cur].length} preguntas, todas exclusivas: solo salen en este tema.`
     : `${TOPIC_IDX[cur].length} preguntas${EXCL_N[cur]?`, ${EXCL_N[cur]} de ellas exclusivas: solo salen en este tema`:""}.`}</p></div>`;
 const levelPicker = cur => `<div class="stack"><span class="label">Dificultad</span>
   <div class="seg">${Object.entries(LEVELS).map(([k,l])=>`<button data-level="${k}" aria-pressed="${cur===k}">${l.n}</button>`).join("")}</div>

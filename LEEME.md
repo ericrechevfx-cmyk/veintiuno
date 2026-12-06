@@ -42,6 +42,7 @@ Además de **De todo**, se puede jugar solo con preguntas de un tema:
 | Series | Series de siempre, de plataformas y dibujos animados. |
 | Música | Grupos, cantantes, Eurovisión, instrumentos y solfeo. |
 | Videojuegos | Mario, Pokémon, Minecraft, Fortnite, consolas… |
+| Anime | Dragon Ball, Naruto, One Piece, Pokémon, Doraemon, Ghibli… Todas sus preguntas son exclusivas: el anime solo sale aquí. |
 | Cultura pop | Cine, series, música, videojuegos y famosos, a partes iguales. |
 | Deporte | Fútbol, tenis, baloncesto, Juegos Olímpicos y récords. |
 | Ciencia y animales | Animales, cuerpo humano, espacio y tecnología. |
@@ -93,4 +94,4 @@ Los puntitos de cada carta (●●○) indican la dificultad de esa pregunta.
 
 Cada pregunta en `preguntas.js` es una línea: `["Categoría", "Pregunta", respuesta, "Explicación", dificultad]`. La categoría decide en qué tema sale (los temas y sus categorías están en `TOPICS`, en `index.html`). Si una pregunta de otra categoría también encaja en un tema, añade un sexto campo con sus etiquetas separadas por espacios: `cine`, `series`, `musica`, `videojuegos`, `deporte`, `pop` (famosos) o `trampa` (preguntas trampa: así no se delatan con la categoría). Por ejemplo, un récord de atletismo: `["Récords", "…", 10, "…", 2, "deporte"]`.
 
-Las preguntas exclusivas de un tema van en `temas.js`, en la lista de su tema (`cine`, `series`, `musica`, `videojuegos`, `pop`, `deporte`, `ciencia`, `mundo`), con el mismo formato de cinco campos. La respuesta tiene que ser un número entero del 0 al 10 (si el dato es más grande, pregunta en decenas, cientos o miles y di «redondeando»), y la dificultad 1 (fácil), 2 (media) o 3 (difícil). Si un dato puede cambiar con el tiempo, pon el año en la pregunta ("hasta 2025…").
+Las preguntas exclusivas de un tema van en `temas.js`, en la lista de su tema (`cine`, `series`, `musica`, `videojuegos`, `anime`, `pop`, `deporte`, `ciencia`, `mundo`), con el mismo formato de cinco campos. La respuesta tiene que ser un número entero del 0 al 10 (si el dato es más grande, pregunta en decenas, cientos o miles y di «redondeando»), y la dificultad 1 (fácil), 2 (media) o 3 (difícil). Si un dato puede cambiar con el tiempo, pon el año en la pregunta ("hasta 2025…").
