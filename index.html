@@ -265,7 +265,7 @@ const TOPICS = {
   deporte:{n:"Deporte", cats:["Deporte"], d:"Fútbol, tenis, baloncesto, Juegos Olímpicos y récords."},
   ciencia:{n:"Ciencia y animales", cats:["Ciencia","Animales","Cuerpo humano","Tecnología"], d:"Animales, cuerpo humano, espacio y tecnología."},
   mundo:{n:"Geografía e historia", cats:["Geografía","Historia","Actualidad"], d:"Países, capitales, historia y actualidad."},
-  locas:{n:"Trampas y récords", cats:["Trampa","Récords","A lo grande","Lógica"], d:"Preguntas trampa, acertijos, récords y números enormes en decenas o cientos."}
+  locas:{n:"Trampas y récords", cats:["Récords","A lo grande","Lógica"], tags:["trampa"], d:"Preguntas trampa, acertijos, récords y números enormes en decenas o cientos."}
 };
 const TOPIC_IDX = Object.fromEntries(Object.entries(TOPICS).map(([k,t])=>{
   const tags = t.tags || [k];

@@ -77,11 +77,11 @@ Los puntitos de cada carta (●●○) indican la dificultad de esa pregunta.
 ### Tipos de pregunta especiales
 
 - **A lo grande:** el dato es un número enorme, pero se contesta en decenas, cientos o miles, redondeando. «¿Cuántos cientos de metros mide la torre Eiffel?» → 330 m → **3**.
-- **Trampa:** la respuesta obvia no es la buena (casi siempre es 0). «¿Cuántas veces dice Sherlock Holmes "Elemental, querido Watson" en los libros?» → **0**.
+- **Trampa:** la respuesta obvia no es la buena (casi siempre es 0). «¿Cuántas veces dice Sherlock Holmes "Elemental, querido Watson" en los libros?» → **0**. En la tarjeta no pone que sea trampa: lleva la categoría de su tema (Cine, Historia, Animales…) y la etiqueta `trampa`, que la mete también en el tema «Trampas y récords».
 - **Récords:** récords mundiales absurdos. «¿Cuál es el récord de huevos apilados uno encima de otro?» → **4**.
 
 ## Añadir preguntas
 
-Cada pregunta en `preguntas.js` es una línea: `["Categoría", "Pregunta", respuesta, "Explicación", dificultad]`. La categoría decide en qué tema sale (los temas y sus categorías están en `TOPICS`, en `index.html`). Si una pregunta de otra categoría también encaja en un tema, añade un sexto campo con sus etiquetas separadas por espacios: `cine`, `series`, `musica`, `videojuegos`, `deporte` o `pop` (famosos). Por ejemplo, un récord de atletismo: `["Récords", "…", 10, "…", 2, "deporte"]`.
+Cada pregunta en `preguntas.js` es una línea: `["Categoría", "Pregunta", respuesta, "Explicación", dificultad]`. La categoría decide en qué tema sale (los temas y sus categorías están en `TOPICS`, en `index.html`). Si una pregunta de otra categoría también encaja en un tema, añade un sexto campo con sus etiquetas separadas por espacios: `cine`, `series`, `musica`, `videojuegos`, `deporte`, `pop` (famosos) o `trampa` (preguntas trampa: así no se delatan con la categoría). Por ejemplo, un récord de atletismo: `["Récords", "…", 10, "…", 2, "deporte"]`.
 
 Las preguntas exclusivas de un tema van en `temas.js`, en la lista de su tema (`cine`, `series`, `musica`, `videojuegos`, `pop`, `deporte`, `ciencia`, `mundo`), con el mismo formato de cinco campos. La respuesta tiene que ser un número entero del 0 al 10 (si el dato es más grande, pregunta en decenas, cientos o miles y di «redondeando»), y la dificultad 1 (fácil), 2 (media) o 3 (difícil). Si un dato puede cambiar con el tiempo, pon el año en la pregunta ("hasta 2025…").
