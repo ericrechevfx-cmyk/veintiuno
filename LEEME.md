@@ -3,7 +3,7 @@
 Juego de preguntas para jugar con amigos, cada uno desde su móvil, por equipos con un solo móvil o tú solo. Cada pregunta tiene como respuesta un número del 0 al 10: vas pidiendo preguntas, sumas lo que crees que vale cada una y te plantas cuando creas que estás cerca de 21. Al final, el líder desvela las respuestas una a una y se ve quién se ha pasado.
 
 - **Jugar:** https://ericrechevfx-cmyk.github.io/veintiuno/
-- **Archivos:** `index.html` (el juego) y `preguntas.js` (el banco de preguntas).
+- **Archivos:** `index.html` (el juego), `preguntas.js` (el banco de preguntas) y `temas.js` (las preguntas exclusivas de cada tema).
 
 No tiene servidor propio: los móviles se conectan entre sí (WebRTC) y usan el servidor gratuito de PeerJS solo para encontrarse, igual que The Mind.
 
@@ -48,7 +48,7 @@ Además de **De todo**, se puede jugar solo con preguntas de un tema:
 | Geografía e historia | Países, capitales, historia y actualidad. |
 | Trampas y récords | Preguntas trampa, acertijos, récords y números enormes. |
 
-Junto a cada tema sale cuántas preguntas tiene.
+Junto a cada tema sale cuántas preguntas tiene. Cada tema tiene además sus **preguntas exclusivas**, que solo salen jugando ese tema: en «De todo» no aparecen. Así, jugando a Música salen muchas más preguntas de música que en una partida de todo mezclado.
 
 ### Dificultad
 
@@ -82,4 +82,6 @@ Los puntitos de cada carta (●●○) indican la dificultad de esa pregunta.
 
 ## Añadir preguntas
 
-Cada pregunta en `preguntas.js` es una línea: `["Categoría", "Pregunta", respuesta, "Explicación", dificultad]`. La categoría decide en qué tema sale (los temas y sus categorías están en `TOPICS`, en `index.html`). Si una pregunta de otra categoría también encaja en un tema, añade un sexto campo con sus etiquetas separadas por espacios: `cine`, `series`, `musica`, `videojuegos`, `deporte` o `pop` (famosos). Por ejemplo, un récord de atletismo: `["Récords", "…", 10, "…", 2, "deporte"]`. La respuesta tiene que ser un número entero del 0 al 10 (si el dato es más grande, pregunta en decenas, cientos o miles y di «redondeando»), y la dificultad 1 (fácil), 2 (media) o 3 (difícil). Si un dato puede cambiar con el tiempo, pon el año en la pregunta ("hasta 2025…").
+Cada pregunta en `preguntas.js` es una línea: `["Categoría", "Pregunta", respuesta, "Explicación", dificultad]`. La categoría decide en qué tema sale (los temas y sus categorías están en `TOPICS`, en `index.html`). Si una pregunta de otra categoría también encaja en un tema, añade un sexto campo con sus etiquetas separadas por espacios: `cine`, `series`, `musica`, `videojuegos`, `deporte` o `pop` (famosos). Por ejemplo, un récord de atletismo: `["Récords", "…", 10, "…", 2, "deporte"]`.
+
+Las preguntas exclusivas de un tema van en `temas.js`, en la lista de su tema (`cine`, `series`, `musica`, `videojuegos`, `pop`, `deporte`, `ciencia`, `mundo`), con el mismo formato de cinco campos. La respuesta tiene que ser un número entero del 0 al 10 (si el dato es más grande, pregunta en decenas, cientos o miles y di «redondeando»), y la dificultad 1 (fácil), 2 (media) o 3 (difícil). Si un dato puede cambiar con el tiempo, pon el año en la pregunta ("hasta 2025…").
