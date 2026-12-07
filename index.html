@@ -601,6 +601,8 @@ const net = {
 
 /* ============ interfaz ============ */
 let view=null, homeError="", draft={key:null, g:null}, lastCardKey="", lastRevKey="", sentKey="";
+// Las claves de pregunta («ronda:jugador:n») se repiten de una partida a otra: se borran al salir de una ronda.
+function resetAnswerState(){ draft={key:null, g:null}; sentKey=""; lastCardKey=""; }
 // Un solo móvil: equipos y dificultad de la pantalla de inicio, y qué turno ya se ha enseñado.
 let localTeams=null, localLevel=null, localTopic=null, ackKey="", lastTurn=null, lastTurnRound=0;
 // Jugar solo: tema y dificultad elegidos.
@@ -619,7 +621,7 @@ const handLabel = id => esc(handName(id));
 const teams = () => !view.single && (view.mode==="equipos" || view.mode==="turnos");
 const plural = (n, a, b) => n===1 ? a : b;
 
-function leaveTo(f){ net.stop(); store.del("session"); store.del("hostState"); view=null; f(); }
+function leaveTo(f){ resetAnswerState(); net.stop(); store.del("session"); store.del("hostState"); view=null; f(); }
 const leave = () => leaveTo(renderHome);
 function showHomeError(t){ homeError=t; renderHome(); }
 
@@ -728,7 +730,7 @@ function renderSingle(){
   bindPickers(t=>{ soloTopic=t; renderSingle(); }, l=>{ soloLevel=l; renderSingle(); });
   $("#go").onclick=()=>{
     prefs.set("soloTopic",soloTopic); prefs.set("soloLevel",soloLevel);
-    ackKey=""; lastTurn=null; keepAwake(); net.local(["Tú"], soloLevel, soloTopic, true);
+    ackKey=""; lastTurn=null; resetAnswerState(); keepAwake(); net.local(["Tú"], soloLevel, soloTopic, true);
   };
 }
 
@@ -763,7 +765,7 @@ function renderLocal(){
     sync();
     const names = localTeams.map((t,i)=>t.trim().slice(0,NAME_MAX) || `Equipo ${i+1}`);
     prefs.set("localTeams",localTeams); prefs.set("localLevel",localLevel); prefs.set("localTopic",localTopic);
-    ackKey=""; lastTurn=null; keepAwake(); net.local(names, localLevel, localTopic, false);
+    ackKey=""; lastTurn=null; resetAnswerState(); keepAwake(); net.local(names, localLevel, localTopic, false);
   };
 }
 // Antes de cada turno, una pantalla para pasar el móvil sin enseñar la pregunta.
@@ -789,6 +791,7 @@ function renderWaiting(code){
 
 function onState(v){
   const prev = view; view = v; v.topic = topicOf(v.topic);
+  if(v.phase!=="play") resetAnswerState();
   if(v.code){ if(location.hash.slice(1)!==v.code) history.replaceState(null,"","#"+v.code); }
   else if(location.hash) history.replaceState(null,"",location.pathname+location.search);
   render(prev);
