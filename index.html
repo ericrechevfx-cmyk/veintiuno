@@ -53,6 +53,7 @@ input::placeholder{color:#406a59}
 
 /* Portada */
 .hero{display:flex;justify-content:center;padding-top:18px;height:170px}
+.lang+.hero{margin-top:-18px}
 .pc{width:104px;height:146px;background:var(--paper);color:var(--ink);border-radius:12px;position:relative;display:grid;place-items:center;
   box-shadow:0 20px 40px -18px #000,inset 0 0 0 1px #0000001a}
 .pc b{font:400 92px/1 var(--display)}
@@ -74,6 +75,10 @@ details summary{cursor:pointer;color:var(--muted);font-size:12px;letter-spacing:
 .seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
 .seg button{flex:1;padding:10px 4px;border-radius:9px;color:var(--muted);font-size:14px;font-weight:700}
 .seg button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
+.lang{display:flex;align-self:flex-end;background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:3px;gap:2px}
+.lang button{padding:7px 13px;border-radius:99px;color:var(--muted);font-size:13px;font-weight:700;line-height:1.2}
+.lang button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
+.sheet .lang{align-self:center}
 .topics{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .topics button{display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:11px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-size:14px;font-weight:700;text-align:left}
 .topics button small{color:var(--dim);font-size:11px;font-weight:600}
@@ -209,6 +214,9 @@ const mkStore = area => ({
 const store = mkStore("sessionStorage"), prefs = mkStore("localStorage");
 const rid = () => Math.random().toString(36).slice(2,10);
 const myPid = store.get("pid") || (()=>{ const p = rid(); store.set("pid",p); return p; })();
+// Idioma de este móvil: castellano o catalán. Cada uno elige el suyo, aunque jueguen en la misma sala.
+let lang = ["es","ca"].includes(prefs.get("lang")) ? prefs.get("lang") : /^ca\b/i.test(navigator.language||"") ? "ca" : "es";
+const T = (es, ca) => lang==="ca" ? ca : es;
 const PREFIX = "veintiuno-es-";
 // PeerJS se carga en segundo plano para que la portada salga al instante.
 const loadScript = src => new Promise((res,rej)=>{
@@ -219,8 +227,8 @@ peerLib.catch(()=>{});
 // Si aún no ha llegado la librería, espera y vuelve a llamar a f; si falla, avisa.
 function needPeer(f){
   if(typeof Peer!=="undefined") return true;
-  net.setStatus("Conectando…");
-  peerLib.then(f, ()=>{ net.stop(); store.del("session"); net.setStatus(""); view=null; showHomeError("No se pudo cargar el juego. Revisa la conexión a internet y recarga la página."); });
+  net.setStatus(T("Conectando…","Connectant…"));
+  peerLib.then(f, ()=>{ net.stop(); store.del("session"); net.setStatus(""); view=null; showHomeError(T("No se pudo cargar el juego. Revisa la conexión a internet y recarga la página.","No s'ha pogut carregar el joc. Revisa la connexió a internet i torna a carregar la pàgina.")); });
   return false;
 }
 const qs = new URLSearchParams(location.search);
@@ -237,17 +245,25 @@ document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==
 const buzz = p => { try{ navigator.vibrate && navigator.vibrate(p); }catch{} };
 
 /* ============ reglas ============ */
+// Los textos en catalán van en ca:[nombre, descripción].
+const nameL = o => lang==="ca" && o.ca ? o.ca[0] : o.n, descL = o => lang==="ca" && o.ca ? o.ca[1] : o.d;
 const MODES = {
-  juntos:{n:"Todos juntos", d:"Todos recibís las mismas preguntas a la vez. Cada uno decide en secreto cuándo plantarse."},
-  solo:{n:"Cada uno", d:"Cada uno, con su móvil, recibe sus propias preguntas y va a su ritmo."},
-  equipos:{n:"Equipos", d:"Igual que «Cada uno», pero cada móvil es un equipo. Poned de nombre el del equipo, por ejemplo «Pepe y Juan»."}
+  juntos:{n:"Todos juntos", d:"Todos recibís las mismas preguntas a la vez. Cada uno decide en secreto cuándo plantarse.",
+    ca:["Tots junts","Tots rebeu les mateixes preguntes alhora. Cadascú decideix en secret quan es planta."]},
+  solo:{n:"Cada uno", d:"Cada uno, con su móvil, recibe sus propias preguntas y va a su ritmo.",
+    ca:["Cadascú","Cadascú, amb el seu mòbil, rep les seves pròpies preguntes i va al seu ritme."]},
+  equipos:{n:"Equipos", d:"Igual que «Cada uno», pero cada móvil es un equipo. Poned de nombre el del equipo, por ejemplo «Pepe y Juan».",
+    ca:["Equips","Igual que «Cadascú», però cada mòbil és un equip. Poseu-hi el nom de l'equip, per exemple «Pep i Joan»."]}
 };
 const NAME_MAX = 24;
 // Dificultad de la sala: peso de las preguntas fáciles, medias y difíciles (índices 1, 2 y 3).
 const LEVELS = {
-  facil:{n:"Fácil", w:[0,.6,.4,0], d:"Sobre todo preguntas que sabe casi todo el mundo. Para calentar o jugar con peques."},
-  variada:{n:"Variada", w:[0,.15,.45,.4], d:"Alguna fácil y muchas de las que te hacen dudar entre dos o tres números."},
-  dificil:{n:"Difícil", w:[0,0,.3,.7], d:"Casi todas son datos que no sabes y tienes que deducir."}
+  facil:{n:"Fácil", w:[0,.6,.4,0], d:"Sobre todo preguntas que sabe casi todo el mundo. Para calentar o jugar con peques.",
+    ca:["Fàcil","Sobretot preguntes que sap gairebé tothom. Per escalfar o jugar amb la canalla."]},
+  variada:{n:"Variada", w:[0,.15,.45,.4], d:"Alguna fácil y muchas de las que te hacen dudar entre dos o tres números.",
+    ca:["Variada","Alguna de fàcil i moltes de les que et fan dubtar entre dos o tres números."]},
+  dificil:{n:"Difícil", w:[0,0,.3,.7], d:"Casi todas son datos que no sabes y tienes que deducir.",
+    ca:["Difícil","Gairebé totes són dades que no saps i has de deduir."]}
 };
 // Las preguntas exclusivas de cada tema (temas.js) van al final del banco, apuntando a su tema:
 // solo salen jugando ese tema, nunca en «De todo».
@@ -257,28 +273,48 @@ if(typeof EXCLUSIVAS!=="undefined") for(const [k,list] of Object.entries(EXCLUSI
 // las etiquetas del sexto campo de cada pregunta (por defecto, la clave del tema).
 // g: en los temas que mezclan varias cosas, el subtema de cada categoría. Se reparten a partes iguales.
 const TOPICS = {
-  todo:{n:"De todo", d:"Preguntas de todos los temas, mezcladas."},
-  cine:{n:"Cine", cats:["Cine"], d:"Películas, sagas, actores y Óscar."},
-  series:{n:"Series", cats:["Series"], d:"Series de siempre, de plataformas y dibujos animados."},
-  musica:{n:"Música", cats:["Música"], d:"Grupos, cantantes, Eurovisión, instrumentos y solfeo."},
-  videojuegos:{n:"Videojuegos", cats:["Videojuegos"], d:"Mario, Pokémon, Minecraft, Fortnite, consolas y compañía."},
-  anime:{n:"Anime", cats:["Anime"], d:"Dragon Ball, Naruto, One Piece, Pokémon, Doraemon, Ghibli y mucho más."},
+  todo:{n:"De todo", d:"Preguntas de todos los temas, mezcladas.",
+    ca:["De tot", "Preguntes de tots els temes, barrejades."]},
+  cine:{n:"Cine", cats:["Cine"], d:"Películas, sagas, actores y Óscar.",
+    ca:["Cinema", "Pel·lícules, sagues, actors i Oscars."]},
+  series:{n:"Series", cats:["Series"], d:"Series de siempre, de plataformas y dibujos animados.",
+    ca:["Sèries", "Sèries de sempre, de plataformes i dibuixos animats."]},
+  musica:{n:"Música", cats:["Música"], d:"Grupos, cantantes, Eurovisión, instrumentos y solfeo.",
+    ca:["Música", "Grups, cantants, Eurovisió, instruments i solfeig."]},
+  retro:{n:"60, 70, jazz y swing", cats:["Años 60","Años 70","Jazz","Swing"], tags:["a60","a70","jazz"], g:{"Swing":"Jazz"},
+    d:"De los Beatles y Woodstock a ABBA y Led Zeppelin, y el jazz y el swing de siempre, a partes iguales.",
+    ca:["60, 70, jazz i swing", "Dels Beatles i Woodstock a ABBA i Led Zeppelin, i el jazz i el swing de sempre, a parts iguals."]},
+  videojuegos:{n:"Videojuegos", cats:["Videojuegos"], d:"Mario, Pokémon, Minecraft, Fortnite, consolas y compañía.",
+    ca:["Videojocs", "Mario, Pokémon, Minecraft, Fortnite, consoles i companyia."]},
+  anime:{n:"Anime", cats:["Anime"], d:"Dragon Ball, Naruto, One Piece, Pokémon, Doraemon, Ghibli y mucho más.",
+    ca:["Anime", "Bola de Drac, Naruto, One Piece, Pokémon, Doraemon, Ghibli i molt més."]},
   fantasia:{n:"Películas de fantasía", cats:["Tierra Media","Harry Potter","Star Wars","Fantasía"], tags:["tierramedia","potter","starwars","fantasia"], g:{},
-    d:"El Señor de los Anillos, Harry Potter, Star Wars, Narnia, Dune y compañía, a partes iguales."},
+    d:"El Señor de los Anillos, Harry Potter, Star Wars, Narnia, Dune y compañía, a partes iguales.",
+    ca:["Pel·lícules de fantasia", "El Senyor dels Anells, Harry Potter, Star Wars, Nàrnia, Dune i companyia, a parts iguals."]},
   anillos:{n:"El Señor de los Anillos", cats:["Tierra Media"], tags:["tierramedia"],
-    d:"Solo la historia de la Tierra Media: sus pueblos, sus personajes, sus guerras y sus anillos, de 'El hobbit' y 'El Señor de los Anillos' a las Edades antiguas. Sus preguntas también salen en Películas de fantasía, nunca en «De todo»."},
+    d:"Solo la historia de la Tierra Media: sus pueblos, sus personajes, sus guerras y sus anillos, de 'El hobbit' y 'El Señor de los Anillos' a las Edades antiguas. Sus preguntas también salen en Películas de fantasía, nunca en «De todo».",
+    ca:["El Senyor dels Anells", "Només la història de la Terra Mitjana: els pobles, els personatges, les guerres i els anells, des de 'El hòbbit' i 'El Senyor dels Anells' fins a les Edats antigues. Aquestes preguntes també surten a Pel·lícules de fantasia, mai a «De tot»."]},
   tronos:{n:"Juego de Tronos", cats:["Juego de Tronos"], tags:["tronos"],
-    d:"La historia que cuenta la serie, y también 'La Casa del Dragón': sus casas, sus reyes, sus batallas y sus dragones. Nada de los libros."},
-  michael:{n:"Michael Jackson", cats:["Michael Jackson"], tags:["mj"], d:"El Rey del Pop: los Jackson 5, 'Thriller', el moonwalk, sus vídeos, sus giras y su vida."},
+    d:"La historia que cuenta la serie, y también 'La Casa del Dragón': sus casas, sus reyes, sus batallas y sus dragones. Nada de los libros.",
+    ca:["Joc de Trons", "La història que explica la sèrie, i també 'La Casa del Drac': les cases, els reis, les batalles i els dracs. Res dels llibres."]},
+  michael:{n:"Michael Jackson", cats:["Michael Jackson"], tags:["mj"], d:"El Rey del Pop: los Jackson 5, 'Thriller', el moonwalk, sus vídeos, sus giras y su vida.",
+    ca:["Michael Jackson", "El Rei del Pop: els Jackson 5, 'Thriller', el moonwalk, els vídeos, les gires i la vida."]},
   parques:{n:"Parques de atracciones", cats:["Parques de España","Parques de Europa","Parques del mundo"],
-    d:"Montañas rusas y atracciones: sobre todo de los parques de España, luego de Europa y lo más famoso del resto del mundo."},
+    d:"Montañas rusas y atracciones: sobre todo de los parques de España, luego de Europa y lo más famoso del resto del mundo.",
+    ca:["Parcs d'atraccions", "Muntanyes russes i atraccions: sobretot dels parcs d'Espanya, després d'Europa i el més famós de la resta del món."]},
   perfumes:{n:"Perfumes", cats:["Perfumes de hombre","Perfumería"],
-    d:"Perfumería masculina: los grandes perfumes de hombre, sus casas y sus perfumistas, y los conceptos básicos del oficio."},
-  pop:{n:"Cultura pop", cats:["Cine","Series","Música","Videojuegos"], tags:["cine","series","musica","videojuegos","pop"], g:{"Cultura pop":"Famosos"}, d:"Cine, series, música, videojuegos y famosos, a partes iguales."},
-  deporte:{n:"Deporte", cats:["Deporte"], d:"Fútbol, tenis, baloncesto, Juegos Olímpicos y récords."},
-  ciencia:{n:"Ciencia y animales", cats:["Ciencia","Animales","Cuerpo humano","Tecnología"], g:{"Tecnología":"Ciencia"}, d:"Animales, cuerpo humano, espacio y tecnología."},
-  mundo:{n:"Geografía e historia", cats:["Geografía","Historia","Actualidad"], g:{"Actualidad":"Historia"}, d:"Países, capitales, historia y actualidad."},
-  locas:{n:"Trampas y récords", cats:["Récords","A lo grande","Lógica"], tags:["trampa"], g:{}, d:"Preguntas trampa, acertijos, récords y números enormes en decenas o cientos."}
+    d:"Perfumería masculina: los grandes perfumes de hombre, sus casas y sus perfumistas, y los conceptos básicos del oficio.",
+    ca:["Perfums", "Perfumeria masculina: els grans perfums d'home, les cases i els perfumistes, i els conceptes bàsics de l'ofici."]},
+  pop:{n:"Cultura pop", cats:["Cine","Series","Música","Videojuegos"], tags:["cine","series","musica","videojuegos","pop"], g:{"Cultura pop":"Famosos"}, d:"Cine, series, música, videojuegos y famosos, a partes iguales.",
+    ca:["Cultura pop", "Cinema, sèries, música, videojocs i famosos, a parts iguals."]},
+  deporte:{n:"Deporte", cats:["Deporte"], d:"Fútbol, tenis, baloncesto, Juegos Olímpicos y récords.",
+    ca:["Esport", "Futbol, tennis, bàsquet, Jocs Olímpics i rècords."]},
+  ciencia:{n:"Ciencia y animales", cats:["Ciencia","Animales","Cuerpo humano","Tecnología"], g:{"Tecnología":"Ciencia"}, d:"Animales, cuerpo humano, espacio y tecnología.",
+    ca:["Ciència i animals", "Animals, cos humà, espai i tecnologia."]},
+  mundo:{n:"Geografía e historia", cats:["Geografía","Historia","Actualidad"], g:{"Actualidad":"Historia"}, d:"Países, capitales, historia y actualidad.",
+    ca:["Geografia i història", "Països, capitals, història i actualitat."]},
+  locas:{n:"Trampas y récords", cats:["Récords","A lo grande","Lógica"], tags:["trampa"], g:{}, d:"Preguntas trampa, acertijos, récords y números enormes en decenas o cientos.",
+    ca:["Trampes i rècords", "Preguntes trampa, endevinalles, rècords i números enormes en desenes o centenars."]}
 };
 // Las exclusivas de un tema no salen en «De todo», pero con etiquetas pueden salir también en otro tema
 // (por ejemplo, una de Star Wars de Cine sale también en Películas de fantasía).
@@ -290,7 +326,8 @@ const TOPIC_IDX = Object.fromEntries(Object.entries(TOPICS).map(([k,t])=>{
 }));
 // Subtema de cada pregunta en los temas con g: primero por sus etiquetas, luego por su categoría.
 const TAG_GROUP = {cine:"Cine", series:"Series", musica:"Música", videojuegos:"Videojuegos", pop:"Famosos", trampa:"Trampas",
-  tierramedia:"Tierra Media", potter:"Harry Potter", starwars:"Star Wars", fantasia:"Fantasía"};
+  tierramedia:"Tierra Media", potter:"Harry Potter", starwars:"Star Wars", fantasia:"Fantasía",
+  a60:"Años 60", a70:"Años 70", jazz:"Jazz"};
 const TOPIC_GRP = Object.fromEntries(Object.entries(TOPICS).filter(([k,t])=>t.g).map(([k,t])=>{
   const G = {};
   TOPIC_IDX[k].forEach(i=>{ const q=PREGUNTAS[i], tag=String(q[5]||"").split(" ").find(x=>(t.tags||[]).includes(x));
@@ -299,6 +336,12 @@ const TOPIC_GRP = Object.fromEntries(Object.entries(TOPICS).filter(([k,t])=>t.g)
 }));
 // Exclusivas de verdad: las del tema que no llevan etiquetas para salir también en otro.
 const EXCL_N = Object.fromEntries(Object.keys(TOPICS).map(k=>[k, SOLO_TEMA.filter((x,i)=>x===k && !PREGUNTAS[i][5]).length]));
+// Categorías que se ven en la carta, en catalán.
+const CATS_CA = {"Cine":"Cinema","Series":"Sèries","Videojuegos":"Videojocs","Deporte":"Esport","Actualidad":"Actualitat","Geografía":"Geografia",
+  "Historia":"Història","Ciencia":"Ciència","Animales":"Animals","Cuerpo humano":"Cos humà","Lógica":"Lògica","Lengua":"Llengua","Juegos":"Jocs",
+  "Tecnología":"Tecnologia","Comida":"Menjar","A lo grande":"En gran","Récords":"Rècords","Fantasía":"Fantasia","Tierra Media":"Terra Mitjana",
+  "Juego de Tronos":"Joc de Trons","Parques de España":"Parcs d'Espanya","Parques de Europa":"Parcs d'Europa","Parques del mundo":"Parcs del món",
+  "Perfumes de hombre":"Perfums d'home","Perfumería":"Perfumeria","Años 60":"Anys 60","Años 70":"Anys 70"};
 const topicOf = k => TOPICS[k] ? k : "todo";
 const dots = d => "●".repeat(d)+"○".repeat(3-d);
 const MAXQ = 10;                    // máximo de preguntas por mano y ronda
@@ -307,7 +350,36 @@ const points = (total, exact) => (total>21 ? 0 : total===21 ? BJ : total) + EXAC
 const sumA = list => list.reduce((s,i)=>s+PREGUNTAS[i][2], 0);
 const sum = a => a.reduce((s,x)=>s+x, 0);
 // Identificador estable de cada pregunta (por su texto) para no repetirlas entre partidas.
-const QID = PREGUNTAS.map(q=>{ let h=5381; for(let i=0;i<q[1].length;i++) h=((h*33)^q[1].charCodeAt(i))>>>0; return h.toString(36); });
+const qid = s => { let h=5381; for(let i=0;i<s.length;i++) h=((h*33)^s.charCodeAt(i))>>>0; return h.toString(36); };
+const QID = PREGUNTAS.map(q=>qid(q[1]));
+// Las partidas viajan siempre en castellano; cada móvil busca la traducción en catala.js por el identificador
+// de la pregunta. Si a una le falta la traducción, sale en castellano. catala.js solo se descarga en catalán.
+let catala = null;
+const inCa = q => lang==="ca" && catala && catala[qid(q.t)];
+const qText = q => (inCa(q)||[q.t])[0], qWhy = q => (inCa(q)||[0,q.x])[1], qCat = q => T(q.c, CATS_CA[q.c]||q.c);
+let caLoading = false;
+function loadCatala(){
+  if(catala || caLoading) return;
+  caLoading = true;
+  const s=document.createElement("script"); s.src="catala.js";
+  s.onload=()=>{ caLoading=false; catala=window.CATALA||{};
+    const f=PREGUNTAS.filter((q,i)=>!catala[QID[i]]); if(f.length) console.warn(`Sin traducir al catalán (${f.length}):\n`+f.map(q=>`"${qid(q[1])}" ${q[1]}`).join("\n"));
+    if(view && lang==="ca") render(view); };
+  s.onerror=()=>{ caLoading=false; };
+  document.head.appendChild(s);
+}
+function applyLang(){
+  document.documentElement.lang=lang; document.title=T("Veintiuno","Vint-i-u");
+  if(lang==="ca") loadCatala();
+}
+function setLang(l){
+  if(l===lang) return;
+  lang=l; prefs.set("lang",l); applyLang();
+  if(view) render(view); else renderHome();
+}
+const langSwitch = () => `<div class="lang" role="group" aria-label="${T("Idioma","Llengua")}">
+  <button data-lang="es" lang="es" aria-pressed="${lang==="es"}">Castellano</button><button data-lang="ca" lang="ca" aria-pressed="${lang==="ca"}">Català</button></div>`;
+const bindLang = (root, before) => root.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>{ if(before) before(); setLang(b.dataset.lang); });
 // Reparte una pregunta del tema de la partida que no haya salido en ella y, mientras queden, que este móvil no haya repartido antes.
 // En los temas que mezclan varias cosas, primero se elige el subtema que menos ha salido en la partida,
 // para que todos salgan a partes iguales. Luego se sortea la dificultad según el nivel de la sala
@@ -512,7 +584,7 @@ const net = {
     if(!needPeer(()=>this.role==="host"&&this.openHostPeer())) return;
     if(this.peer){ try{this.peer.destroy();}catch{} }
     const peer = this.peer = new Peer(PREFIX+this.code, peerOpts());
-    this.setStatus("Conectando…");
+    this.setStatus(T("Conectando…","Connectant…"));
     peer.on("open", ()=>this.setStatus(""));
     peer.on("connection", conn=>{
       conn.on("data", m=>{
@@ -521,7 +593,7 @@ const net = {
           const S=Game.S, name=String(m.name||"").slice(0,NAME_MAX).trim()||"Jugador";
           let p = Game.p(m.pid);
           if(!p){
-            if(S.players.length>=16){ conn.send({t:"reject", why:"La sala está llena (máx. 16)."}); return; }
+            if(S.players.length>=16){ conn.send({t:"reject", why:"La sala está llena (máx. 16).", ca:"La sala és plena (màx. 16)."}); return; }
             // Se puede entrar con la partida empezada: juega desde la siguiente ronda.
             p = {id:m.pid, name, connected:true}; S.players.push(p);
           }
@@ -537,13 +609,13 @@ const net = {
         }
       });
     });
-    peer.on("disconnected", ()=>{ this.setStatus("Reconectando…"); setTimeout(()=>{ try{ if(!peer.destroyed) peer.reconnect(); }catch{} }, 1500); });
+    peer.on("disconnected", ()=>{ this.setStatus(T("Reconectando…","Reconnectant…")); setTimeout(()=>{ try{ if(!peer.destroyed) peer.reconnect(); }catch{} }, 1500); });
     peer.on("error", e=>{
-      if(e.type==="unavailable-id"){ this.setStatus("Recuperando la sala…"); setTimeout(()=>this.role==="host"&&this.openHostPeer(), 3000); }
-      else if(e.type==="network"||e.type==="server-error"||e.type==="socket-error"||e.type==="socket-closed"){ this.setStatus("Sin conexión con el servidor. Reintentando…"); setTimeout(()=>this.role==="host"&&this.openHostPeer(), 4000); }
+      if(e.type==="unavailable-id"){ this.setStatus(T("Recuperando la sala…","Recuperant la sala…")); setTimeout(()=>this.role==="host"&&this.openHostPeer(), 3000); }
+      else if(e.type==="network"||e.type==="server-error"||e.type==="socket-error"||e.type==="socket-closed"){ this.setStatus(T("Sin conexión con el servidor. Reintentando…","Sense connexió amb el servidor. Tornant-ho a provar…")); setTimeout(()=>this.role==="host"&&this.openHostPeer(), 4000); }
     });
   },
-  dropPlayer(id){ const c=this.conns.get(id); if(c){ try{c.send({t:"reject", why:"El líder te ha sacado de la sala."}); setTimeout(()=>c.close(),300);}catch{} this.conns.delete(id);} },
+  dropPlayer(id){ const c=this.conns.get(id); if(c){ try{c.send({t:"reject", why:"El líder te ha sacado de la sala.", ca:"El líder t'ha tret de la sala."}); setTimeout(()=>c.close(),300);}catch{} this.conns.delete(id);} },
   // Un solo móvil: la partida corre aquí mismo, sin red. La pantalla es la del equipo al que le toca.
   local(names, level, topic, single, restore){
     this.role="local";
@@ -567,15 +639,15 @@ const net = {
     if(!needPeer(()=>this.role==="guest"&&this.join(code,name))) return;
     if(this.peer){ try{this.peer.destroy();}catch{} }
     const peer = this.peer = new Peer(peerOpts());
-    this.setStatus("Conectando…");
+    this.setStatus(T("Conectando…","Connectant…"));
     peer.on("open", ()=>this.connectToHost());
     peer.on("disconnected", ()=>{ setTimeout(()=>{ try{ if(!peer.destroyed) peer.reconnect(); }catch{} }, 1500); });
     peer.on("error", e=>{
       if(e.type==="peer-unavailable"){
-        if(view) { this.setStatus("Buscando al líder…"); this.scheduleRetry(); }
-        else { leave(); showHomeError("No existe ninguna sala con el código "+code+"."); }
+        if(view) { this.setStatus(T("Buscando al líder…","Buscant el líder…")); this.scheduleRetry(); }
+        else { leave(); showHomeError(T("No existe ninguna sala con el código ","No hi ha cap sala amb el codi ")+code+"."); }
       } else if(["network","server-error","socket-error","socket-closed"].includes(e.type)){
-        this.setStatus("Sin conexión. Reintentando…"); clearTimeout(this.retry); this.retry=setTimeout(()=>this.role==="guest"&&this.join(this.code,this.name),4000);
+        this.setStatus(T("Sin conexión. Reintentando…","Sense connexió. Tornant-ho a provar…")); clearTimeout(this.retry); this.retry=setTimeout(()=>this.role==="guest"&&this.join(this.code,this.name),4000);
       }
     });
   },
@@ -586,9 +658,9 @@ const net = {
     conn.on("open", ()=>{ this.setStatus(""); conn.send({t:"join", pid:myPid, name:this.name}); });
     conn.on("data", m=>{
       if(m.t==="state") onState(m.v);
-      if(m.t==="reject"){ leave(); showHomeError(m.why); }
+      if(m.t==="reject"){ leave(); showHomeError(T(m.why, m.ca||m.why)); }
     });
-    conn.on("close", ()=>{ if(this.role==="guest" && this.conn===conn){ this.setStatus("Conexión perdida. Reconectando…"); this.scheduleRetry(); } });
+    conn.on("close", ()=>{ if(this.role==="guest" && this.conn===conn){ this.setStatus(T("Conexión perdida. Reconectando…","S'ha perdut la connexió. Reconnectant…")); this.scheduleRetry(); } });
   },
   scheduleRetry(){ clearTimeout(this.retry); this.retry=setTimeout(()=>{ if(this.role!=="guest") return; if(this.peer && this.peer.open) this.connectToHost(); else this.join(this.code,this.name); },2500); },
   send(m){
@@ -607,13 +679,14 @@ let localTeams=null, localLevel=null, localTopic=null, ackKey="", lastTurn=null,
 let soloTopic=null, soloLevel=null;
 const app = $("#app");
 const isHost = () => view && view.host===myPid;
-const nameOf = id => { const p = view && view.players.find(x=>x.id===id); return p ? p.name : "Alguien"; };
+const nameOf = id => { const p = view && view.players.find(x=>x.id===id); return p ? p.name : T("Alguien","Algú"); };
 const leaderName = () => nameOf(view.host);
 // Nombre de una mano (un jugador o, en el modo Equipos, un equipo), aunque ya se haya ido.
 function handName(id){
+  if(view.single) return T("Tú","Tu");
   if(view.players.some(p=>p.id===id)) return nameOf(id);
   const h = (view.hands||[]).find(x=>x.id===id) || (view.last||[]).find(x=>x.id===id);
-  return h ? h.name : "Alguien";
+  return h ? h.name : T("Alguien","Algú");
 }
 const handLabel = id => esc(handName(id));
 const teams = () => !view.single && (view.mode==="equipos" || view.mode==="turnos");
@@ -630,7 +703,7 @@ function renderStatus(){
   el.textContent=net.status;
 }
 
-const RULES = `
+const rules = () => T(`
   <ol>
     <li>Cada pregunta tiene como respuesta un número del <b>0 al 10</b>. Algunas son trampa.</li>
     <li>Al ver cada pregunta, marca cuánto crees que es. La app te va sumando lo que <i>crees</i> que llevas.</li>
@@ -638,10 +711,21 @@ const RULES = `
     <li>Cuando todos se han plantado, el líder desvela las respuestas una a una. Cuenta la suma real, no la que creías.</li>
   </ol>
   <p><b>Puntos por ronda:</b> tu suma si no pasas de 21 · 21 exacto: <b>${BJ}</b> · si te pasas: 0 · y <b>+${EXACT}</b> por cada respuesta que clavas. Se juegan las rondas que queráis y se van sumando; el líder decide cuándo terminar.</p>
-  <p><b>Tema y dificultad:</b> antes de empezar se elige de qué van las preguntas (de todo, o solo cine, series, música, videojuegos, anime, películas de fantasía, El Señor de los Anillos, Juego de Tronos, Michael Jackson, parques de atracciones, perfumes, cultura pop, deporte…) y si son fáciles, variadas o difíciles. Los puntitos de cada carta dicen cómo de difícil es esa pregunta.</p>
+  <p><b>Tema y dificultad:</b> antes de empezar se elige de qué van las preguntas (de todo, o solo cine, series, música, los 60, los 70, el jazz y el swing, videojuegos, anime, películas de fantasía, El Señor de los Anillos, Juego de Tronos, Michael Jackson, parques de atracciones, perfumes, cultura pop, deporte…) y si son fáciles, variadas o difíciles. Los puntitos de cada carta dicen cómo de difícil es esa pregunta.</p>
   <p><b>Jugar solo:</b> tú contra las preguntas, sin sala ni internet. También sirve para jugar todo el grupo como un único equipo con un móvil.</p>
   <p><b>Por equipos con un solo móvil:</b> sin sala ni internet. Os pasáis el móvil por turnos y cada equipo responde a sus preguntas.</p>
-  <p><b>Con varios móviles:</b> uno crea la sala y los demás entran con el código. Modos: Todos juntos (las mismas preguntas a la vez), Cada uno (preguntas propias, a tu ritmo) y Equipos (como Cada uno, pero cada móvil es un equipo con su nombre, por ejemplo «Pepe y Juan»).</p>`;
+  <p><b>Con varios móviles:</b> uno crea la sala y los demás entran con el código. Modos: Todos juntos (las mismas preguntas a la vez), Cada uno (preguntas propias, a tu ritmo) y Equipos (como Cada uno, pero cada móvil es un equipo con su nombre, por ejemplo «Pepe y Juan»). Cada móvil puede jugar en su idioma.</p>`, `
+  <ol>
+    <li>La resposta de cada pregunta és un número del <b>0 al 10</b>. N'hi ha que són trampa.</li>
+    <li>Quan vegis cada pregunta, marca quant creus que és. L'app et va sumant el que <i>creus</i> que portes.</li>
+    <li>Demana <b>una altra pregunta</b> o <b>planta't</b> quan creguis que ets a prop de 21. Si et passes, la ronda no et suma.</li>
+    <li>Quan tothom s'ha plantat, el líder desvela les respostes una per una. Compta la suma real, no la que et pensaves.</li>
+  </ol>
+  <p><b>Punts per ronda:</b> la teva suma si no passes de 21 · 21 exacte: <b>${BJ}</b> · si et passes: 0 · i <b>+${EXACT}</b> per cada resposta que claves. Es juguen les rondes que vulgueu i es van sumant; el líder decideix quan s'acaba.</p>
+  <p><b>Tema i dificultat:</b> abans de començar es tria de què van les preguntes (de tot, o només cinema, sèries, música, els 60, els 70, el jazz i el swing, videojocs, anime, pel·lícules de fantasia, El Senyor dels Anells, Joc de Trons, Michael Jackson, parcs d'atraccions, perfums, cultura pop, esport…) i si són fàcils, variades o difícils. Els puntets de cada carta diuen com n'és, de difícil, aquella pregunta.</p>
+  <p><b>Jugar sol:</b> tu contra les preguntes, sense sala ni internet. També serveix per jugar tota la colla com un únic equip amb un mòbil.</p>
+  <p><b>Per equips amb un sol mòbil:</b> sense sala ni internet. Us passeu el mòbil per torns i cada equip respon les seves preguntes.</p>
+  <p><b>Amb més d'un mòbil:</b> un crea la sala i els altres hi entren amb el codi. Modes: Tots junts (les mateixes preguntes alhora), Cadascú (preguntes pròpies, al teu ritme) i Equips (com Cadascú, però cada mòbil és un equip amb el seu nom, per exemple «Pep i Joan»). Cada mòbil pot jugar en la seva llengua.</p>`);
 
 function renderHome(){
   closeSheets();
@@ -649,42 +733,45 @@ function renderHome(){
   const hashCode = (location.hash.replace("#","").toUpperCase().match(/^[A-Z]{4}$/)||[""])[0];
   const oneMobile = `
     <div class="stack">
-      <span class="label">Con un solo móvil</span>
-      <button class="btn" id="soloBtn">Jugar solo<small>Tú, o todo el grupo como un equipo</small></button>
-      <button class="btn alt" id="localBtn">Por equipos<small>Os pasáis el móvil por turnos</small></button>
+      <span class="label">${T(`Con un solo móvil`,`Amb un sol mòbil`)}</span>
+      <button class="btn" id="soloBtn">${T(`Jugar solo`,`Jugar sol`)}<small>${T(`Tú, o todo el grupo como un equipo`,`Tu, o tota la colla com un equip`)}</small></button>
+      <button class="btn alt" id="localBtn">${T(`Por equipos`,`Per equips`)}<small>${T(`Os pasáis el móvil por turnos`,`Us passeu el mòbil per torns`)}</small></button>
     </div>`;
   // Si se entra con el enlace de una sala, lo primero es lo de entrar en ella.
   const rooms = `
     <div class="stack">
-      <span class="label">Con varios móviles</span>
-      <label class="lede" for="nm">Tu nombre o el de tu equipo</label>
-      <input id="nm" maxlength="${NAME_MAX}" autocomplete="nickname" placeholder="Ana, o Pepe y Juan" value="${esc(saved)}">
-      <label class="lede" for="cd">Código de sala</label>
+      <span class="label">${T(`Con varios móviles`,`Amb més d'un mòbil`)}</span>
+      <label class="lede" for="nm">${T(`Tu nombre o el de tu equipo`,`El teu nom o el del teu equip`)}</label>
+      <input id="nm" maxlength="${NAME_MAX}" autocomplete="nickname" placeholder="${T(`Ana, o Pepe y Juan`,`Anna, o Pep i Joan`)}" value="${esc(saved)}">
+      <label class="lede" for="cd">${T(`Código de sala`,`Codi de sala`)}</label>
       <div class="row">
         <input id="cd" maxlength="4" placeholder="ABCD" autocapitalize="characters" autocomplete="off" style="flex:1;min-width:0;text-transform:uppercase;letter-spacing:.3em" value="${hashCode}">
-        <button class="btn" id="joinBtn" style="flex:0 0 auto">Entrar</button>
+        <button class="btn" id="joinBtn" style="flex:0 0 auto">${T(`Entrar`,`Entra-hi`)}</button>
       </div>
-      <button class="btn line" id="hostBtn">Crear sala</button>
+      <button class="btn line" id="hostBtn">${T(`Crear sala`,`Crea una sala`)}</button>
       <p class="err" id="err">${esc(homeError)}</p>
     </div>`;
   app.innerHTML = `
   <main class="wrap">
+    ${langSwitch()}
     <div class="hero" aria-hidden="true">
       <div class="pc a"><i>♥</i><b>2</b><i>♥</i></div>
       <div class="pc b"><i>♠</i><b>1</b><i>♠</i></div>
     </div>
     <div class="stack center" style="gap:8px">
-      <h1>Veintiuno</h1>
-      <p class="lede">Preguntas con respuesta del 0 al 10. Suma sin pasarte de 21.</p>
+      <h1>${T(`Veintiuno`,`Vint-i-u`)}</h1>
+      <p class="lede">${T(`Preguntas con respuesta del 0 al 10. Suma sin pasarte de 21.`,`Preguntes amb resposta del 0 al 10. Suma sense passar-te de 21.`)}</p>
     </div>
     ${hashCode ? rooms+oneMobile : oneMobile+rooms}
-    <details class="rules"><summary>Cómo se juega</summary>${RULES}</details>
-    <p class="foot">${PREGUNTAS.length} preguntas</p>
+    <details class="rules"><summary>${T(`Cómo se juega`,`Com s'hi juga`)}</summary>${rules()}</details>
+    <p class="foot">${PREGUNTAS.length} ${T("preguntas","preguntes")}</p>
   </main>`;
-  const getName = ()=>{ const n=$("#nm").value.trim(); if(!n){ $("#err").textContent="Escribe tu nombre."; $("#nm").focus(); return null; } prefs.set("name",n); homeError=""; return n; };
+  const getName = ()=>{ const n=$("#nm").value.trim(); if(!n){ $("#err").textContent=T("Escribe tu nombre.","Escriu el teu nom."); $("#nm").focus(); return null; } prefs.set("name",n); homeError=""; return n; };
+  // Al cambiar de idioma se vuelve a pintar la portada: se conserva lo que ya se había escrito.
+  bindLang(app, ()=>{ const n=$("#nm").value.trim(), c=$("#cd").value.trim().toUpperCase(); homeError=""; if(n) prefs.set("name",n); if(/^[A-Z]{4}$/.test(c)) history.replaceState(null,"","#"+c); });
   $("#hostBtn").onclick = ()=>{ const n=getName(); if(!n) return; keepAwake(); net.host(newCode(), n); };
   const join = ()=>{ const n=getName(); if(!n) return; const c=$("#cd").value.trim().toUpperCase();
-    if(!/^[A-Z]{4}$/.test(c)){ $("#err").textContent="El código tiene 4 letras."; return; }
+    if(!/^[A-Z]{4}$/.test(c)){ $("#err").textContent=T("El código tiene 4 letras.","El codi té 4 lletres."); return; }
     keepAwake(); $("#err").textContent=""; net.join(c,n); renderWaiting(c); };
   $("#joinBtn").onclick = join;
   $("#cd").onkeydown = e=>{ if(e.key==="Enter") join(); };
@@ -694,13 +781,13 @@ function renderHome(){
 
 /* ---------- elegir tema y dificultad ---------- */
 const topicPicker = cur => `<div class="stack"><span class="label">Tema</span>
-  <div class="topics">${Object.entries(TOPICS).map(([k,t])=>`<button data-topic="${k}" aria-pressed="${cur===k}">${t.n}<small>${TOPIC_IDX[k].length}</small></button>`).join("")}</div>
-  <p class="lede">${TOPICS[cur].d} ${cur==="todo" ? `Las exclusivas de cada tema no salen aquí.`
-    : EXCL_N[cur] && EXCL_N[cur]===TOPIC_IDX[cur].length ? `${TOPIC_IDX[cur].length} preguntas, todas exclusivas: solo salen en este tema.`
-    : `${TOPIC_IDX[cur].length} preguntas${EXCL_N[cur]?`, ${EXCL_N[cur]} de ellas exclusivas: solo salen en este tema`:""}.`}</p></div>`;
-const levelPicker = cur => `<div class="stack"><span class="label">Dificultad</span>
-  <div class="seg">${Object.entries(LEVELS).map(([k,l])=>`<button data-level="${k}" aria-pressed="${cur===k}">${l.n}</button>`).join("")}</div>
-  <p class="lede">${LEVELS[cur].d}</p></div>`;
+  <div class="topics">${Object.entries(TOPICS).map(([k,t])=>`<button data-topic="${k}" aria-pressed="${cur===k}">${nameL(t)}<small>${TOPIC_IDX[k].length}</small></button>`).join("")}</div>
+  <p class="lede">${descL(TOPICS[cur])} ${cur==="todo" ? T(`Las exclusivas de cada tema no salen aquí.`,`Les exclusives de cada tema no surten aquí.`)
+    : EXCL_N[cur] && EXCL_N[cur]===TOPIC_IDX[cur].length ? `${TOPIC_IDX[cur].length} ${T("preguntas, todas exclusivas: solo salen en este tema.","preguntes, totes exclusives: només surten en aquest tema.")}`
+    : `${TOPIC_IDX[cur].length} ${T("preguntas","preguntes")}${EXCL_N[cur]?`, ${EXCL_N[cur]} ${T("de ellas exclusivas: solo salen en este tema","de les quals exclusives: només surten en aquest tema")}`:""}.`}</p></div>`;
+const levelPicker = cur => `<div class="stack"><span class="label">${T(`Dificultad`,`Dificultat`)}</span>
+  <div class="seg">${Object.entries(LEVELS).map(([k,l])=>`<button data-level="${k}" aria-pressed="${cur===k}">${nameL(l)}</button>`).join("")}</div>
+  <p class="lede">${descL(LEVELS[cur])}</p></div>`;
 function bindPickers(onTopic, onLevel){
   app.querySelectorAll("[data-topic]").forEach(b=>b.onclick=()=>onTopic(b.dataset.topic));
   app.querySelectorAll("[data-level]").forEach(b=>b.onclick=()=>onLevel(b.dataset.level));
@@ -715,14 +802,14 @@ function renderSingle(){
   if(!LEVELS[soloLevel]) soloLevel = savedLevel("soloLevel");
   app.innerHTML = `
   <main class="wrap">
-    <div class="row" style="justify-content:space-between"><span class="label">Un jugador</span><button class="btn ghost" id="back">Volver</button></div>
+    <div class="row" style="justify-content:space-between"><span class="label">Un jugador</span><button class="btn ghost" id="back">${T(`Volver`,`Torna`)}</button></div>
     <div class="stack" style="gap:8px">
-      <h2 class="title" style="text-align:left">Jugar solo</h2>
-      <p class="lede">Tú contra las preguntas, ronda tras ronda: pide preguntas hasta acercarte a 21 sin pasarte. Si jugáis varios, decidid juntos cada respuesta como un solo equipo.</p>
+      <h2 class="title" style="text-align:left">${T(`Jugar solo`,`Jugar sol`)}</h2>
+      <p class="lede">${T(`Tú contra las preguntas, ronda tras ronda: pide preguntas hasta acercarte a 21 sin pasarte. Si jugáis varios, decidid juntos cada respuesta como un solo equipo.`,`Tu contra les preguntes, ronda rere ronda: demana preguntes fins a acostar-te a 21 sense passar-te. Si sou uns quants, decidiu junts cada resposta com un sol equip.`)}</p>
     </div>
     ${topicPicker(soloTopic)}
     ${levelPicker(soloLevel)}
-    <div class="dock"><button class="btn" id="go">Empezar</button></div>
+    <div class="dock"><button class="btn" id="go">${T(`Empezar`,`Comença`)}</button></div>
   </main>`;
   $("#back").onclick=renderHome;
   bindPickers(t=>{ soloTopic=t; renderSingle(); }, l=>{ soloLevel=l; renderSingle(); });
@@ -740,19 +827,19 @@ function renderLocal(){
   if(!TOPICS[localTopic]) localTopic = savedTopic("localTopic");
   app.innerHTML = `
   <main class="wrap">
-    <div class="row" style="justify-content:space-between"><span class="label">Un solo móvil</span><button class="btn ghost" id="back">Volver</button></div>
+    <div class="row" style="justify-content:space-between"><span class="label">${T(`Un solo móvil`,`Un sol mòbil`)}</span><button class="btn ghost" id="back">${T(`Volver`,`Torna`)}</button></div>
     <div class="stack" style="gap:8px">
-      <h2 class="title" style="text-align:left">Equipos</h2>
-      <p class="lede">Os pasáis el móvil por turnos: cada equipo ve su pregunta, dice cuánto cree que es y decide si pide otra o se planta. Cuando todos se han plantado, se desvela todo.</p>
+      <h2 class="title" style="text-align:left">${T(`Equipos`,`Equips`)}</h2>
+      <p class="lede">${T(`Os pasáis el móvil por turnos: cada equipo ve su pregunta, dice cuánto cree que es y decide si pide otra o se planta. Cuando todos se han plantado, se desvela todo.`,`Us passeu el mòbil per torns: cada equip veu la seva pregunta, diu quant creu que és i decideix si en demana una altra o es planta. Quan tothom s'ha plantat, es desvela tot.`)}</p>
     </div>
     <div class="stack">${localTeams.map((t,i)=>`
-      <div class="row"><input data-i="${i}" maxlength="${NAME_MAX}" autocomplete="off" placeholder="Equipo ${i+1}, p. ej. Pepe y Juan" value="${esc(t)}" style="flex:1;min-width:0">
-        ${localTeams.length>1?`<button class="btn ghost" data-del="${i}">Quitar</button>`:""}</div>`).join("")}
-      ${localTeams.length<8?`<button class="btn line" id="add">+ Añadir equipo</button>`:""}
+      <div class="row"><input data-i="${i}" maxlength="${NAME_MAX}" autocomplete="off" placeholder="${T(`Equipo ${i+1}, p. ej. Pepe y Juan`,`Equip ${i+1}, p. ex. Pep i Joan`)}" value="${esc(t)}" style="flex:1;min-width:0">
+        ${localTeams.length>1?`<button class="btn ghost" data-del="${i}">${T(`Quitar`,`Treu`)}</button>`:""}</div>`).join("")}
+      ${localTeams.length<8?`<button class="btn line" id="add">${T(`+ Añadir equipo`,`+ Afegeix un equip`)}</button>`:""}
     </div>
     ${topicPicker(localTopic)}
     ${levelPicker(localLevel)}
-    <div class="dock"><button class="btn" id="go">Empezar</button></div>
+    <div class="dock"><button class="btn" id="go">${T(`Empezar`,`Comença`)}</button></div>
   </main>`;
   const sync = ()=>app.querySelectorAll("[data-i]").forEach(inp=>localTeams[+inp.dataset.i]=inp.value);
   $("#back").onclick=()=>{ sync(); prefs.set("localTeams",localTeams); renderHome(); };
@@ -761,7 +848,7 @@ function renderLocal(){
   bindPickers(t=>{ sync(); localTopic=t; renderLocal(); }, l=>{ sync(); localLevel=l; renderLocal(); });
   $("#go").onclick=()=>{
     sync();
-    const names = localTeams.map((t,i)=>t.trim().slice(0,NAME_MAX) || `Equipo ${i+1}`);
+    const names = localTeams.map((t,i)=>t.trim().slice(0,NAME_MAX) || T(`Equipo ${i+1}`,`Equip ${i+1}`));
     prefs.set("localTeams",localTeams); prefs.set("localLevel",localLevel); prefs.set("localTopic",localTopic);
     ackKey=""; lastTurn=null; keepAwake(); net.local(names, localLevel, localTopic, false);
   };
@@ -771,19 +858,19 @@ function renderHandoff(hk, n){
   const me=view.me;
   app.innerHTML = `<div class="game">${hud()}${whoHtml()}
     <div class="panel">
-      <span class="label">Turno de</span>
+      <span class="label">${T(`Turno de`,`Torn de`)}</span>
       <p class="title">${esc(handName(me.id))}</p>
-      <p class="lede">${n===1?"Vuestra primera pregunta de la ronda.":`Vuestra pregunta ${n}.`} Pasadles el móvil.</p>
+      <p class="lede">${n===1?T("Vuestra primera pregunta de la ronda.","La vostra primera pregunta de la ronda."):T(`Vuestra pregunta ${n}.`,`La vostra pregunta ${n}.`)} ${T("Pasadles el móvil.","Passeu-los el mòbil.")}</p>
     </div>
-    <div class="dock"><button class="btn" id="ack">Ver la pregunta</button></div>
+    <div class="dock"><button class="btn" id="ack">${T(`Ver la pregunta`,`Mostra la pregunta`)}</button></div>
   </div>`;
   $("#menu").onclick=openMenu;
   $("#ack").onclick=()=>{ ackKey=hk; renderPlay(); };
 }
 
 function renderWaiting(code){
-  app.innerHTML = `<main class="wrap"><span class="label">Entrando en la sala</span><div class="code">${esc(code)}</div>
-    <button class="btn ghost" id="cancel" style="align-self:flex-start">Cancelar</button></main>`;
+  app.innerHTML = `<main class="wrap"><span class="label">${T(`Entrando en la sala`,`Entrant a la sala`)}</span><div class="code">${esc(code)}</div>
+    <button class="btn ghost" id="cancel" style="align-self:flex-start">${T(`Cancelar`,`Cancel·la`)}</button></main>`;
   $("#cancel").onclick = leave;
 }
 
@@ -815,29 +902,31 @@ function sheet(html, key){
   return ov;
 }
 function confirmSheet(q, text, yes, onYes, key){
-  const ov=sheet(`<p class="q">${q}</p>${text?`<p class="lede">${text}</p>`:""}<div class="row"><button class="btn line" data-no>Cancelar</button><button class="btn" data-yes>${yes}</button></div>`, key);
+  const ov=sheet(`<p class="q">${q}</p>${text?`<p class="lede">${text}</p>`:""}<div class="row"><button class="btn line" data-no>${T(`Cancelar`,`Cancel·la`)}</button><button class="btn" data-yes>${yes}</button></div>`, key);
   ov.querySelector("[data-no]").onclick=()=>ov.remove();
   ov.querySelector("[data-yes]").onclick=()=>{ ov.remove(); onYes(); };
 }
 function openMenu(){
   const host=isHost(), local=view.local;
-  const ov=sheet(`<p class="q">¿Salir?</p><p class="lede">${local?"Se acaba la partida.":host?"Eres el líder: si sales, se acaba la partida para todos.":"Puedes volver a entrar con el mismo código."}</p>
-    <div class="row"><button class="btn line" data-no>Seguir</button><button class="btn" data-yes>Salir</button></div>
-    ${host && view.phase!=="lobby" ? `<button class="btn ghost" data-lobby style="align-self:center">${backLabel()}</button>`:""}`);
+  const ov=sheet(`<p class="q">${T(`¿Salir?`,`Vols sortir?`)}</p><p class="lede">${local?T("Se acaba la partida.","S'acaba la partida."):host?T("Eres el líder: si sales, se acaba la partida para todos.","Ets el líder: si surts, s'acaba la partida per a tothom."):T("Puedes volver a entrar con el mismo código.","Pots tornar a entrar amb el mateix codi.")}</p>
+    <div class="row"><button class="btn line" data-no>${T(`Seguir`,`Continua`)}</button><button class="btn" data-yes>${T(`Salir`,`Surt`)}</button></div>
+    ${host && view.phase!=="lobby" ? `<button class="btn ghost" data-lobby style="align-self:center">${backLabel()}</button>`:""}
+    ${langSwitch()}`);
+  bindLang(ov, ()=>ov.remove());
   ov.querySelector("[data-no]").onclick=()=>ov.remove();
   ov.querySelector("[data-yes]").onclick=()=>{ ov.remove(); leave(); };
   const lob=ov.querySelector("[data-lobby]"); if(lob) lob.onclick=()=>{ ov.remove(); toLobby(); };
 }
 const toLobby = () => view.local ? leaveTo(view.single ? renderSingle : renderLocal) : net.send({t:"lobby"});
-const backLabel = () => view.single ? "Cambiar el tema" : view.local ? "Cambiar los equipos" : "Volver a la sala";
+const backLabel = () => view.single ? T("Cambiar el tema","Canvia el tema") : view.local ? T("Cambiar los equipos","Canvia els equips") : T("Volver a la sala","Torna a la sala");
 async function showQR(link){
-  const ov=sheet(`<p class="q">Escanea y entra</p><div class="qr" id="qr">Cargando…</div><p class="lede">${esc(link)}</p><button class="btn line" data-no>Cerrar</button>`);
+  const ov=sheet(`<p class="q">${T(`Escanea y entra`,`Escaneja i entra-hi`)}</p><div class="qr" id="qr">${T(`Cargando…`,`Carregant…`)}</div><p class="lede">${esc(link)}</p><button class="btn line" data-no>${T(`Cerrar`,`Tanca`)}</button>`);
   ov.querySelector("[data-no]").onclick=()=>ov.remove();
   try{
     if(typeof qrcode==="undefined") await loadScript("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js");
     const q=qrcode(0,"M"); q.addData(link); q.make();
-    const box=ov.querySelector("#qr"); if(box) box.innerHTML=`<img alt="Código QR de la sala" src="${q.createDataURL(8,0)}">`;
-  }catch{ const box=ov.querySelector("#qr"); if(box) box.textContent="No se pudo generar el QR."; }
+    const box=ov.querySelector("#qr"); if(box) box.innerHTML=`<img alt="${T(`Código QR de la sala`,`Codi QR de la sala`)}" src="${q.createDataURL(8,0)}">`;
+  }catch{ const box=ov.querySelector("#qr"); if(box) box.textContent=T("No se pudo generar el QR.","No s'ha pogut generar el QR."); }
 }
 
 /* ---------- sala ---------- */
@@ -845,32 +934,33 @@ function renderLobby(){
   const v=view, host=isHost(), link=location.origin+location.pathname+"#"+v.code, eq=teams();
   app.innerHTML = `
   <main class="wrap">
-    <div class="row" style="justify-content:space-between"><span class="label">Sala</span><button class="btn ghost" id="exit">Salir</button></div>
+    <div class="row" style="justify-content:space-between"><span class="label">Sala</span>${langSwitch()}<button class="btn ghost" id="exit">${T(`Salir`,`Surt`)}</button></div>
     <div class="stack" style="gap:12px">
       <div class="code">${esc(v.code)}</div>
-      <div class="row"><button class="btn line" id="share">Invitar</button><button class="btn line" id="qr">Código QR</button></div>
+      <div class="row"><button class="btn line" id="share">${T(`Invitar`,`Convida`)}</button><button class="btn line" id="qr">${T(`Código QR`,`Codi QR`)}</button></div>
     </div>
-    ${host ? `<div class="stack"><span class="label">Modo de juego</span>
-      <div class="seg">${Object.entries(MODES).map(([k,m])=>`<button data-mode="${k}" aria-pressed="${v.mode===k}">${m.n}</button>`).join("")}</div>
-      <p class="lede">${MODES[v.mode].d}</p></div>
+    ${host ? `<div class="stack"><span class="label">${T(`Modo de juego`,`Mode de joc`)}</span>
+      <div class="seg">${Object.entries(MODES).map(([k,m])=>`<button data-mode="${k}" aria-pressed="${v.mode===k}">${nameL(m)}</button>`).join("")}</div>
+      <p class="lede">${descL(MODES[v.mode])}</p></div>
     ${topicPicker(v.topic)}
     ${levelPicker(v.level)}`
-    : `<div class="summary"><span class="label">Modo</span><b>${MODES[v.mode].n} · ${TOPICS[v.topic].n} · dificultad ${LEVELS[v.level].n.toLowerCase()}</b><span class="lede">${MODES[v.mode].d}</span></div>`}
-    <div class="stack"><span class="label">${eq?"Equipos":"Jugadores"} · ${v.players.length}</span>
+    : `<div class="summary"><span class="label">${T(`Modo`,`Mode`)}</span><b>${nameL(MODES[v.mode])} · ${nameL(TOPICS[v.topic])} · ${T("dificultad","dificultat")} ${nameL(LEVELS[v.level]).toLowerCase()}</b><span class="lede">${descL(MODES[v.mode])}</span></div>`}
+    <div class="stack"><span class="label">${eq?T("Equipos","Equips"):T("Jugadores","Jugadors")} · ${v.players.length}</span>
       <ul class="list">${v.players.map(p=>`
-        <li class="${p.connected?"":"off"}"><span>${esc(p.name)} ${p.id===myPid?'<span class="tag">· tú</span>':""} ${p.id===v.host?'<span class="tag">· líder</span>':""}</span>
-        ${p.id===myPid ? `<button class="btn ghost" id="rename">Cambiar nombre</button>`
-          : host ? `<button class="btn ghost" data-kick="${esc(p.id)}">Quitar</button>` : (p.connected?"":'<span class="tag">desconectado</span>')}</li>`).join("")}
+        <li class="${p.connected?"":"off"}"><span>${esc(p.name)} ${p.id===myPid?'<span class="tag">· '+T("tú","tu")+'</span>':""} ${p.id===v.host?'<span class="tag">· líder</span>':""}</span>
+        ${p.id===myPid ? `<button class="btn ghost" id="rename">${T(`Cambiar nombre`,`Canvia el nom`)}</button>`
+          : host ? `<button class="btn ghost" data-kick="${esc(p.id)}">${T(`Quitar`,`Treu`)}</button>` : (p.connected?"":'<span class="tag">'+T("desconectado","desconnectat")+'</span>')}</li>`).join("")}
       </ul></div>
-    <div class="dock">${host ? `<button class="btn" id="go">${v.players.length>1?"Empezar":eq?"Empezar (un solo equipo)":"Empezar (tú solo)"}</button>`
-           : `<p class="lede">Esperando a que ${esc(leaderName())} empiece la partida.</p>`}</div>
+    <div class="dock">${host ? `<button class="btn" id="go">${v.players.length>1?T("Empezar","Comença"):eq?T("Empezar (un solo equipo)","Comença (un sol equip)"):T("Empezar (tú solo)","Comença (tu sol)")}</button>`
+           : `<p class="lede">${T(`Esperando a que ${esc(leaderName())} empiece la partida.`,`Esperant que ${esc(leaderName())} comenci la partida.`)}</p>`}</div>
   </main>`;
   $("#exit").onclick = leave;
+  bindLang(app);
   $("#qr").onclick = ()=>showQR(link);
   $("#rename").onclick = renameSheet;
   $("#share").onclick = async e=>{
-    if(navigator.share){ try{ await navigator.share({title:"Veintiuno", text:"Entra en mi sala de Veintiuno: "+v.code, url:link}); return; }catch(err){ if(err && err.name==="AbortError") return; } }
-    try{ await navigator.clipboard.writeText(link); e.target.textContent="Enlace copiado"; }catch{ e.target.textContent=link; }
+    if(navigator.share){ try{ await navigator.share({title:T("Veintiuno","Vint-i-u"), text:T("Entra en mi sala de Veintiuno: ","Entra a la meva sala de Vint-i-u: ")+v.code, url:link}); return; }catch(err){ if(err && err.name==="AbortError") return; } }
+    try{ await navigator.clipboard.writeText(link); e.target.textContent=T("Enlace copiado","Enllaç copiat"); }catch{ e.target.textContent=link; }
   };
   if(host){
     app.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>net.send({t:"cfg", mode:b.dataset.mode}));
@@ -881,9 +971,9 @@ function renderLobby(){
 }
 function renameSheet(){
   const me=view.players.find(p=>p.id===myPid), eq=teams();
-  const ov=sheet(`<p class="q">${eq?"Nombre del equipo":"Tu nombre"}</p>
-    <input id="rn" maxlength="${NAME_MAX}" autocomplete="off" placeholder="${eq?"Pepe y Juan":"Tu nombre"}" value="${esc(me?me.name:"")}">
-    <div class="row"><button class="btn line" data-no>Cancelar</button><button class="btn" data-yes>Guardar</button></div>`);
+  const ov=sheet(`<p class="q">${eq?T("Nombre del equipo","Nom de l'equip"):T("Tu nombre","El teu nom")}</p>
+    <input id="rn" maxlength="${NAME_MAX}" autocomplete="off" placeholder="${eq?T("Pepe y Juan","Pep i Joan"):T("Tu nombre","El teu nom")}" value="${esc(me?me.name:"")}">
+    <div class="row"><button class="btn line" data-no>${T(`Cancelar`,`Cancel·la`)}</button><button class="btn" data-yes>${T(`Guardar`,`Desa`)}</button></div>`);
   const inp=ov.querySelector("#rn"); inp.focus(); inp.select();
   const save=()=>{ const n=inp.value.trim().slice(0,NAME_MAX); if(!n){ inp.focus(); return; } ov.remove(); setMyName(n); };
   ov.querySelector("[data-no]").onclick=()=>ov.remove();
@@ -898,8 +988,8 @@ function setMyName(n){
 
 /* ---------- jugar ---------- */
 function hud(){
-  const t = view.topic!=="todo" ? `<small>${esc(TOPICS[view.topic].n)}</small>` : "";
-  return `<div class="hud"><div class="r">Ronda ${view.round}${t}</div><button class="btn ghost" id="menu">Salir</button></div>`;
+  const t = view.topic!=="todo" ? `<small>${esc(nameL(TOPICS[view.topic]))}</small>` : "";
+  return `<div class="hud"><div class="r">Ronda ${view.round}${t}</div><button class="btn ghost" id="menu">${T(`Salir`,`Surt`)}</button></div>`;
 }
 // Estado de cada mano: pensando, listo (modo juntos, esperando a los demás) o plantado.
 function whoHtml(){
@@ -922,7 +1012,7 @@ function chips(gs, extra){
 function meter(gs, g){
   const tot = sum(gs)+(g??0), cls = tot>21 ? "over" : tot===21 ? "bj" : "";
   return `<div class="meter">
-    <div class="top"><span class="label">${g==null?(teams()?"Lleváis, según vosotros":"Llevas, según tú"):(teams()?"Con esta llevaríais":"Con esta llevarías")}</span><span class="sum ${cls}">≈ ${tot}</span></div>
+    <div class="top"><span class="label">${g==null?(teams()?T("Lleváis, según vosotros","Porteu, segons vosaltres"):T("Llevas, según tú","Portes, segons tu")):(teams()?T("Con esta llevaríais","Amb aquesta portaríeu"):T("Con esta llevarías","Amb aquesta portaries"))}</span><span class="sum ${cls}">≈ ${tot}</span></div>
     <div class="bar ${cls}"><i style="width:${Math.min(100, tot/21*100)}%"></i></div>
     <div class="gs">${chips(gs, g)}</div>
   </div>`;
@@ -939,8 +1029,8 @@ function renderPlay(){
   }
   let body, bind=null;
   if(!me){
-    body = `<div class="panel"><span class="label">Has entrado a mitad de ronda</span><p class="title">Juegas en la siguiente</p>
-      <p class="lede">Mientras, los demás siguen pidiendo preguntas.</p></div>`;
+    body = `<div class="panel"><span class="label">${T(`Has entrado a mitad de ronda`,`Has entrat a mitja ronda`)}</span><p class="title">${T(`Juegas en la siguiente`,`Jugues a la següent`)}</p>
+      <p class="lede">${T(`Mientras, los demás siguen pidiendo preguntas.`,`Mentrestant, els altres continuen demanant preguntes.`)}</p></div>`;
   } else {
     const n=me.qs.length, pending = !me.stood && me.gs.length<n;
     if(pending){
@@ -948,19 +1038,19 @@ function renderPlay(){
       const g = draft.key===key ? draft.g : null;
       const isNew = key!==lastCardKey; lastCardKey=key;
       const sent = sentKey===key;
-      body = `${v.local && !v.single?`<div class="turnline"><span class="label">Turno de</span><b>${esc(handName(me.id))}</b></div>`:""}
+      body = `${v.local && !v.single?`<div class="turnline"><span class="label">${T(`Turno de`,`Torn de`)}</span><b>${esc(handName(me.id))}</b></div>`:""}
         <section class="qcard tall ${isNew?"deal":""}">
-          <div class="cat"><span>${esc(q.c)} <i class="dots" title="Dificultad">${dots(q.d)}</i></span><span>Pregunta ${n}</span></div>
-          <p class="q">${esc(q.t)}</p>
+          <div class="cat"><span>${esc(qCat(q))} <i class="dots" title="${T("Dificultad","Dificultat")}">${dots(q.d)}</i></span><span>Pregunta ${n}</span></div>
+          <p class="q">${esc(qText(q))}</p>
         </section>
         <div class="stack" style="gap:8px">
-          <span class="label">¿Cuánto ${teams()?"creéis":"crees"} que es?</span>
+          <span class="label">${teams()?T("¿Cuánto creéis que es?","Quant creieu que és?"):T("¿Cuánto crees que es?","Quant creus que és?")}</span>
           <div class="pick">${Array.from({length:11},(_,i)=>`<button data-g="${i}" aria-pressed="${g===i}">${i}</button>`).join("")}</div>
         </div>
         ${meter(me.gs, g)}
         <div class="dock row">
-          <button class="btn alt" id="stand" ${g==null||sent?"disabled":""}>${teams()?"Nos plantamos":"Me planto"}</button>
-          ${n<MAXQ?`<button class="btn" id="more" ${g==null||sent?"disabled":""}>Otra pregunta</button>`:""}
+          <button class="btn alt" id="stand" ${g==null||sent?"disabled":""}>${teams()?T("Nos plantamos","Ens plantem"):T("Me planto","Em planto")}</button>
+          ${n<MAXQ?`<button class="btn" id="more" ${g==null||sent?"disabled":""}>${T(`Otra pregunta`,`Una altra`)}</button>`:""}
         </div>`;
       bind = ()=>bindQuestion(key, n, g);
     } else if(me.stood){
@@ -968,20 +1058,20 @@ function renderPlay(){
       const cur = v.mode==="juntos" && v.cur && v.cur.n>n ? v.cur : null;
       body = `
         <div class="panel">
-          <span class="label">${teams()?"Os habéis plantado":"Te has plantado"}</span>
+          <span class="label">${teams()?T("Os habéis plantado","Us heu plantat"):T("Te has plantado","T'has plantat")}</span>
           <div class="bigsum">≈ ${sum(me.gs)}</div>
           <div class="gs">${chips(me.gs)}</div>
-          <p class="lede">${others.length?`Esperando a ${others.join(", ")}.`:"Vamos a desvelar…"}</p>
+          <p class="lede">${others.length?`${T("Esperando a","Esperant")} ${others.join(", ")}.`:T("Vamos a desvelar…","Anem a desvelar…")}</p>
         </div>
-        ${cur?`<section class="qcard ghost"><div class="cat"><span>${esc(cur.c)}</span><span>Pregunta ${cur.n} · ya no te cuenta</span></div><p class="q">${esc(cur.t)}</p></section>`:""}`;
+        ${cur?`<section class="qcard ghost"><div class="cat"><span>${esc(qCat(cur))}</span><span>Pregunta ${cur.n} · ${T("ya no te cuenta","ja no et compta")}</span></div><p class="q">${esc(qText(cur))}</p></section>`:""}`;
     } else {
       const pend = v.hands.filter(h=>!h.stood && h.a<h.n).map(h=>handLabel(h.id));
       body = `
         <div class="panel">
-          <span class="label">Respuesta enviada</span>
+          <span class="label">${T(`Respuesta enviada`,`Resposta enviada`)}</span>
           <div class="bigsum">≈ ${sum(me.gs)}</div>
           <div class="gs">${chips(me.gs)}</div>
-          <p class="lede">${pend.length?`Esperando a ${pend.join(", ")} para la siguiente pregunta.`:"Sale la siguiente…"}</p>
+          <p class="lede">${pend.length?T(`Esperando a ${pend.join(", ")} para la siguiente pregunta.`,`Esperant ${pend.join(", ")} per a la pregunta següent.`):T("Sale la siguiente…","Surt la següent…")}</p>
         </div>`;
     }
   }
@@ -992,7 +1082,7 @@ function renderPlay(){
   if(bind) bind();
   app.querySelectorAll("[data-force]").forEach(b=>b.onclick=()=>{
     const name=handName(b.dataset.force);
-    confirmSheet(`¿Plantar a ${esc(name)}?`, "Úsalo si se ha ido o se ha quedado sin conexión. Se queda con lo que lleva; la pregunta que tenga sin responder no cuenta.", "Plantar", ()=>net.send({t:"force", id:b.dataset.force}));
+    confirmSheet(T(`¿Plantar a ${esc(name)}?`,`Vols plantar ${esc(name)}?`), T("Úsalo si se ha ido o se ha quedado sin conexión. Se queda con lo que lleva; la pregunta que tenga sin responder no cuenta.","Fes-ho si se n'ha anat o s'ha quedat sense connexió. Es queda amb el que porta; la pregunta que tingui sense respondre no compta."), T("Plantar","Planta"), ()=>net.send({t:"force", id:b.dataset.force}));
   });
 }
 function bindQuestion(key, n, g){
@@ -1005,7 +1095,7 @@ function bindQuestion(key, n, g){
   const more=$("#more"); if(more) more.onclick=()=>send(false);
   const stand=$("#stand"); if(stand) stand.onclick=()=>{
     const tot=sum(v.me.gs)+g;
-    confirmSheet(teams()?`¿Os plantáis con ${tot}?`:`¿Te plantas con ${tot}?`, `Es lo que ${teams()?"creéis":"crees"} que lleváis. Al final cuenta la suma de verdad.`, teams()?"Nos plantamos":"Me planto", ()=>send(true), key);
+    confirmSheet(teams()?T(`¿Os plantáis con ${tot}?`,`Us planteu amb ${tot}?`):T(`¿Te plantas con ${tot}?`,`Et plantes amb ${tot}?`), `${teams()?T("Es lo que creéis que lleváis.","És el que creieu que porteu."):T("Es lo que crees que llevas.","És el que creus que portes.")} ${T("Al final cuenta la suma de verdad.","Al final compta la suma de veritat.")}`, teams()?T("Nos plantamos","Ens plantem"):T("Me planto","Em planto"), ()=>send(true), key);
   };
 }
 
@@ -1022,19 +1112,19 @@ function renderReveal(){
       const mine=h.id===myPid;
       return `<li class="${x.had?"":"out"} ${cls} ${mine?"me":""}"><span class="rk"></span>
         <span class="nm">${handLabel(h.id)}</span>
-        <span class="g ${x.had&&x.g===a?"ok":""}">${x.had ? (x.g===a?`dijo ${x.g} ✓`:`dijo ${x.g}`) : "plantado"}</span>
+        <span class="g ${x.had&&x.g===a?"ok":""}">${x.had ? `${T("dijo","ha dit")} ${x.g}${x.g===a?" ✓":""}` : T("plantado","plantat")}</span>
         <span class="tot ${x.had&&isNew?"bump":""}">${x.run}</span></li>`;
     }).join("");
   } else {
     const ok=r.g===a;
     head = `<span class="label">${handLabel(r.hand)} · pregunta ${r.j+1} de ${r.n}</span>`;
-    said = `<div class="said ${isNew?"late":""}"><span class="label">${v.single?"Dijiste":teams()?"Dijeron":"Dijo"}</span><b>${r.g ?? "—"}</b>${ok?`<em>¡Clavada! +${EXACT}</em>`:`<span class="no">${r.g==null?"":r.g>a?`${r.g-a} de más`:`${a-r.g} de menos`}</span>`}</div>`;
+    said = `<div class="said ${isNew?"late":""}"><span class="label">${v.single?T("Dijiste","Has dit"):teams()?T("Dijeron","Han dit"):T("Dijo","Ha dit")}</span><b>${r.g ?? "—"}</b>${ok?`<em>${T("¡Clavada!","Clavada!")} +${EXACT}</em>`:`<span class="no">${r.g==null?"":r.g>a?`${r.g-a} ${T("de más","de més")}`:`${a-r.g} ${T("de menos","de menys")}`}</span>`}</div>`;
     rows = v.hands.map(h=>{
       const x=r.rows.find(y=>y.id===h.id), cls = x.run>21?"bust":x.run===21?"bj":"";
       const mine=h.id===myPid;
       return `<li class="${x.state} ${cls} ${mine?"me":""}"><span class="rk">${x.state==="now"?"▸":""}</span>
         <span class="nm">${handLabel(h.id)}</span>
-        <span class="g">${x.n} ${plural(x.n,"pregunta","preguntas")}</span>
+        <span class="g">${x.n} ${plural(x.n,"pregunta",T("preguntas","preguntes"))}</span>
         <span class="tot ${x.state==="now"&&isNew?"bump":""}">${x.run==null?"?":x.run}</span></li>`;
     }).join("");
   }
@@ -1043,22 +1133,22 @@ function renderReveal(){
     ${hud()}
     ${head}
     <section class="qcard ${isNew?"deal":""}">
-      <div class="cat"><span>${esc(r.q.c)} <i class="dots" title="Dificultad">${dots(r.q.d)}</i></span><span>${r.i+1} / ${r.of}</span></div>
-      <p class="q">${esc(r.q.t)}</p>
+      <div class="cat"><span>${esc(qCat(r.q))} <i class="dots" title="${T("Dificultad","Dificultat")}">${dots(r.q.d)}</i></span><span>${r.i+1} / ${r.of}</span></div>
+      <p class="q">${esc(qText(r.q))}</p>
     </section>
     <div class="ans"><div class="num ${isNew?"flip":""}">${a}</div>${said}</div>
-    <p class="x ${isNew?"late":""}">${esc(r.q.x)}</p>
+    <p class="x ${isNew?"late":""}">${esc(qWhy(r.q))}</p>
     <div class="seqs ${isNew?"late":""}">${r.seq.map((n,i)=>`<i class="${i===r.seq.length-1?"cur":""}">${n}</i>`).join("<span>+</span>")}<span>=</span><b>${run}</b></div>
     <ul class="board">${rows}</ul>
     <div class="dock">
-      ${host ? `<button class="btn" id="next">${r.i<r.of-1?"Siguiente":"Ver resultados"}</button>
-                ${r.i<r.of-1?`<button class="btn ghost" id="skip" style="align-self:center">Saltar a los resultados</button>`:""}`
-             : `<p class="lede">${esc(leaderName())} va desvelando las respuestas.</p>`}
+      ${host ? `<button class="btn" id="next">${r.i<r.of-1?T("Siguiente","Següent"):T("Ver resultados","Mostra els resultats")}</button>
+                ${r.i<r.of-1?`<button class="btn ghost" id="skip" style="align-self:center">${T(`Saltar a los resultados`,`Salta als resultats`)}</button>`:""}`
+             : `<p class="lede">${esc(leaderName())} ${T("va desvelando las respuestas.","va desvelant les respostes.")}</p>`}
     </div>
   </div>`;
   $("#menu").onclick=openMenu;
   const next=$("#next"); if(next) next.onclick=()=>net.send({t:"next"});
-  const skip=$("#skip"); if(skip) skip.onclick=()=>confirmSheet("¿Saltar?", "Se ven directamente los resultados de la ronda.", "Saltar", ()=>net.send({t:"skip"}));
+  const skip=$("#skip"); if(skip) skip.onclick=()=>confirmSheet(T("¿Saltar?","Vols saltar?"), T("Se ven directamente los resultados de la ronda.","Es veuen directament els resultats de la ronda."), T("Saltar","Salta"), ()=>net.send({t:"skip"}));
   if(isNew){
     const mine = r.rows.find(x=>x.id===myPid && (juntos || x.state==="now"));
     setTimeout(()=>{ if(mine && mine.run>21 && (juntos?mine.had:true)) buzz([90,50,90]); else buzz(15); }, 1000);
@@ -1069,62 +1159,62 @@ function renderReveal(){
 function ranks(list, val){ let last=null, rk=0; return list.map((x,i)=>{ const s=val(x); if(s!==last){ rk=i+1; last=s; } return rk; }); }
 function reviewHtml(){
   const r=view.review; if(!r || !r.length) return "";
-  return `<details class="rules"><summary>${teams()?"Vuestras preguntas":"Tus preguntas"}</summary><ol class="review">${r.map(x=>
-    `<li><p>${esc(x.t)}</p><span>${x.g==null?"Sin responder":`${teams()?"Dijisteis":"Dijiste"} ${x.g}`} · era <b>${x.a}</b>${x.g===x.a?" ✓":""}</span></li>`).join("")}</ol></details>`;
+  return `<details class="rules"><summary>${teams()?T("Vuestras preguntas","Les vostres preguntes"):T("Tus preguntas","Les teves preguntes")}</summary><ol class="review">${r.map(x=>
+    `<li><p>${esc(qText(x))}</p><span>${x.g==null?T("Sin responder","Sense resposta"):`${teams()?T("Dijisteis","Heu dit"):T("Dijiste","Has dit")} ${x.g}`} · era <b>${x.a}</b>${x.g===x.a?" ✓":""}</span></li>`).join("")}</ol></details>`;
 }
 function renderResults(){
   const v=view, host=isHost(), L=v.last||[], rk=ranks(L, x=>x.pts);
   const top=L.filter(x=>x.pts===(L[0]||{}).pts && x.pts>0);
   const one = v.single && L[0];
-  const title = one ? (one.total>21 ? "Te has pasado" : one.total===21 ? "¡21 exacto!" : `+${one.pts} puntos`)
-    : !L.length ? "Ronda terminada" : top.length===0 ? "Todos se pasaron" : top.length>1 ? "Empate" : `Gana ${esc(handName(top[0].id))}`;
+  const title = one ? (one.total>21 ? T("Te has pasado","T'has passat") : one.total===21 ? T("¡21 exacto!","21 exacte!") : `+${one.pts} ${plural(one.pts,T("punto","punt"),T("puntos","punts"))}`)
+    : !L.length ? T("Ronda terminada","Ronda acabada") : top.length===0 ? T("Todos se pasaron","Tothom s'ha passat") : top.length>1 ? T("Empate","Empat") : `${T("Gana","Guanya")} ${esc(handName(top[0].id))}`;
   const bj = L.some(x=>x.total===21);
   app.innerHTML = `
   <main class="wrap">
-    <div class="row" style="justify-content:space-between"><span class="label">Ronda ${v.round}</span><button class="btn ghost" id="menu">Salir</button></div>
+    <div class="row" style="justify-content:space-between"><span class="label">Ronda ${v.round}</span><button class="btn ghost" id="menu">${T(`Salir`,`Surt`)}</button></div>
     <p class="title ${bj?"gold":""}">${title}</p>
     <ul class="board">${L.map((x,i)=>`
       <li class="${x.id===myPid?"me":""}">
         <span class="rk">${rk[i]}</span>
-        <span class="nm">${handLabel(x.id)}<small class="${x.total>21?"bust":x.total===21?"bj":""}">${x.total>21?`Se pasa · ${x.total}`:x.total===21?"¡21 exacto!":`Suma ${x.total}`}${x.exact?` · ${x.exact} ${plural(x.exact,"clavada","clavadas")}`:""}</small></span>
+        <span class="nm">${handLabel(x.id)}<small class="${x.total>21?"bust":x.total===21?"bj":""}">${x.total>21?`${T("Se pasa","Es passa")} · ${x.total}`:x.total===21?T("¡21 exacto!","21 exacte!"):`Suma ${x.total}`}${x.exact?` · ${x.exact} ${plural(x.exact,"clavada",T("clavadas","clavades"))}`:""}</small></span>
         <span class="pts">+${x.pts}</span>
         <span class="acc">${v.scores[x.id]||0}</span></li>`).join("")}
     </ul>
-    <p class="lede">Puntos: tu suma si no pasas de 21 · 21 exacto, ${BJ} · si te pasas, 0 · +${EXACT} por respuesta clavada. A la derecha, el total.</p>
+    <p class="lede">${T(`Puntos: tu suma si no pasas de 21 · 21 exacto, ${BJ} · si te pasas, 0 · +${EXACT} por respuesta clavada. A la derecha, el total.`,`Punts: la teva suma si no passes de 21 · 21 exacte, ${BJ} · si et passes, 0 · +${EXACT} per resposta clavada. A la dreta, el total.`)}</p>
     ${reviewHtml()}
     <div class="dock">
-      ${host ? `<button class="btn" id="go">Otra ronda</button>
-                <button class="btn ghost" id="end" style="align-self:center">${v.single?"Terminar la partida":"Terminar y ver la clasificación"}</button>`
-             : `<p class="lede">Esperando a que ${esc(leaderName())} siga.</p>`}
+      ${host ? `<button class="btn" id="go">${T(`Otra ronda`,`Una altra ronda`)}</button>
+                <button class="btn ghost" id="end" style="align-self:center">${v.single?T("Terminar la partida","Acaba la partida"):T("Terminar y ver la clasificación","Acaba i mostra la classificació")}</button>`
+             : `<p class="lede">${T(`Esperando a que ${esc(leaderName())} siga.`,`Esperant que ${esc(leaderName())} continuï.`)}</p>`}
     </div>
   </main>`;
   $("#menu").onclick=openMenu;
   const go=$("#go"); if(go) go.onclick=()=>net.send({t:"round"});
-  const end=$("#end"); if(end) end.onclick=()=>confirmSheet("¿Terminar?", v.single?"Se cierra la partida y ves los puntos que has hecho.":"Se cierra la partida y se ve la clasificación final.", "Terminar", ()=>net.send({t:"end"}));
+  const end=$("#end"); if(end) end.onclick=()=>confirmSheet(T("¿Terminar?","Vols acabar?"), v.single?T("Se cierra la partida y ves los puntos que has hecho.","Es tanca la partida i veus els punts que has fet."):T("Se cierra la partida y se ve la clasificación final.","Es tanca la partida i es veu la classificació final."), T("Terminar","Acaba"), ()=>net.send({t:"end"}));
 }
 function renderFinal(){
   const v=view, host=isHost();
   const ids = Object.keys(v.scores).sort((a,b)=>v.scores[b]-v.scores[a]);
   const rk = ranks(ids, id=>v.scores[id]), best = ids.filter(id=>v.scores[id]===v.scores[ids[0]]);
   const solo = v.single ? (v.scores[ids[0]]||0) : null;
-  const title = solo!=null ? `${solo} ${plural(solo,"punto","puntos")}` : !ids.length ? "Fin" : best.length>1 ? "Empate" : `Gana ${esc(handName(best[0]))}`;
+  const title = solo!=null ? `${solo} ${plural(solo,T("punto","punt"),T("puntos","punts"))}` : !ids.length ? T("Fin","Fi") : best.length>1 ? T("Empate","Empat") : `${T("Gana","Guanya")} ${esc(handName(best[0]))}`;
   app.innerHTML = `
   <main class="wrap">
-    <div class="row" style="justify-content:space-between"><span class="label">${solo!=null?"Fin de la partida":"Clasificación final"}</span><button class="btn ghost" id="menu">Salir</button></div>
+    <div class="row" style="justify-content:space-between"><span class="label">${solo!=null?T("Fin de la partida","Final de la partida"):T("Clasificación final","Classificació final")}</span><button class="btn ghost" id="menu">${T(`Salir`,`Surt`)}</button></div>
     <div class="hero" aria-hidden="true">
       <div class="pc a"><i>♥</i><b>2</b><i>♥</i></div>
       <div class="pc b"><i>♠</i><b>1</b><i>♠</i></div>
     </div>
     <p class="title gold">${title}</p>
-    ${solo!=null ? `<p class="lede center">En ${v.round} ${plural(v.round,"ronda","rondas")}: ${(solo/Math.max(1,v.round)).toFixed(1).replace(".",",")} puntos de media.</p>`
-    : `${best.length>1?`<p class="lede center">${best.map(id=>esc(handName(id))).join(" y ")}, con ${v.scores[best[0]]} puntos.</p>`:""}
+    ${solo!=null ? `<p class="lede center">En ${v.round} ${plural(v.round,"ronda",T("rondas","rondes"))}: ${(solo/Math.max(1,v.round)).toFixed(1).replace(".",",")} ${T("puntos de media.","punts de mitjana.")}</p>`
+    : `${best.length>1?`<p class="lede center">${best.map(id=>esc(handName(id))).join(T(" y "," i "))}, ${T("con","amb")} ${v.scores[best[0]]} ${T("puntos","punts")}.</p>`:""}
     <ul class="board">${ids.map((id,i)=>`
       <li class="${id===myPid?"me":""}"><span class="rk">${rk[i]}</span><span class="nm">${handLabel(id)}</span><span></span><span class="acc">${v.scores[id]}</span></li>`).join("")}
     </ul>`}
     ${reviewHtml()}
     <div class="dock">
-      ${host ? `<button class="btn" id="again">Otra partida</button><button class="btn ghost" id="lobby" style="align-self:center">${backLabel()}</button>`
-             : `<p class="lede">${esc(leaderName())} decide si jugáis otra.</p>`}
+      ${host ? `<button class="btn" id="again">${T(`Otra partida`,`Una altra partida`)}</button><button class="btn ghost" id="lobby" style="align-self:center">${backLabel()}</button>`
+             : `<p class="lede">${T(`${esc(leaderName())} decide si jugáis otra.`,`${esc(leaderName())} decideix si en jugueu una altra.`)}</p>`}
     </div>
   </main>`;
   $("#menu").onclick=openMenu;
@@ -1134,6 +1224,7 @@ function renderFinal(){
 
 /* ============ arranque: recupera la sesión si se recargó la página ============ */
 (function boot(){
+  applyLang();
   const s=store.get("session");
   if(s && s.role==="host"){ const st=store.get("hostState"); if(st && st.code===s.code){ st.players.forEach(p=>{ if(p.id!==myPid) p.connected=false; }); net.host(s.code, s.name, st); return; } }
   if(s && s.role==="local"){ const st=store.get("hostState"); if(st && st.local){ net.local(null, null, null, null, st); return; } }
