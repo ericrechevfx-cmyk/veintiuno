@@ -287,16 +287,16 @@ const TOPICS = {
   videojuegos:{n:"Videojuegos", cats:["Videojuegos"], d:"Mario, Pokémon, Minecraft, Fortnite, consolas y compañía.",
     ca:["Videojocs", "Mario, Pokémon, Minecraft, Fortnite, consoles i companyia."]},
   anime:{n:"Anime", cats:["Anime"], d:"Dragon Ball, Naruto, One Piece, Pokémon, Doraemon, Ghibli y mucho más.",
-    ca:["Anime", "Bola de Drac, Naruto, One Piece, Pokémon, Doraemon, Ghibli i molt més."]},
+    ca:["Anime", "Dragon Ball, Naruto, One Piece, Pokémon, Doraemon, Ghibli i molt més."]},
   fantasia:{n:"Películas de fantasía", cats:["Tierra Media","Harry Potter","Star Wars","Fantasía"], tags:["tierramedia","potter","starwars","fantasia"], g:{},
     d:"El Señor de los Anillos, Harry Potter, Star Wars, Narnia, Dune y compañía, a partes iguales.",
-    ca:["Pel·lícules de fantasia", "El Senyor dels Anells, Harry Potter, Star Wars, Nàrnia, Dune i companyia, a parts iguals."]},
+    ca:["Pel·lícules de fantasia", "El Señor de los Anillos, Harry Potter, Star Wars, Narnia, Dune i companyia, a parts iguals."]},
   anillos:{n:"El Señor de los Anillos", cats:["Tierra Media"], tags:["tierramedia"],
     d:"Solo la historia de la Tierra Media: sus pueblos, sus personajes, sus guerras y sus anillos, de 'El hobbit' y 'El Señor de los Anillos' a las Edades antiguas. Sus preguntas también salen en Películas de fantasía, nunca en «De todo».",
-    ca:["El Senyor dels Anells", "Només la història de la Terra Mitjana: els pobles, els personatges, les guerres i els anells, des de 'El hòbbit' i 'El Senyor dels Anells' fins a les Edats antigues. Aquestes preguntes també surten a Pel·lícules de fantasia, mai a «De tot»."]},
+    ca:["El Señor de los Anillos", "Només la història de la Tierra Media: els pobles, els personatges, les guerres i els anells, des de 'El hobbit' i 'El Señor de los Anillos' fins a les Edats antigues. Aquestes preguntes també surten a Pel·lícules de fantasia, mai a «De tot»."]},
   tronos:{n:"Juego de Tronos", cats:["Juego de Tronos"], tags:["tronos"],
     d:"La historia que cuenta la serie, y también 'La Casa del Dragón': sus casas, sus reyes, sus batallas y sus dragones. Nada de los libros.",
-    ca:["Joc de Trons", "La història que explica la sèrie, i també 'La Casa del Drac': les cases, els reis, les batalles i els dracs. Res dels llibres."]},
+    ca:["Juego de Tronos", "La història que explica la sèrie, i també 'La Casa del Dragón': les cases, els reis, les batalles i els dracs. Res dels llibres."]},
   michael:{n:"Michael Jackson", cats:["Michael Jackson"], tags:["mj"], d:"El Rey del Pop: los Jackson 5, 'Thriller', el moonwalk, sus vídeos, sus giras y su vida.",
     ca:["Michael Jackson", "El Rei del Pop: els Jackson 5, 'Thriller', el moonwalk, els vídeos, les gires i la vida."]},
   parques:{n:"Parques de atracciones", cats:["Parques de España","Parques de Europa","Parques del mundo"],
@@ -339,8 +339,7 @@ const EXCL_N = Object.fromEntries(Object.keys(TOPICS).map(k=>[k, SOLO_TEMA.filte
 // Categorías que se ven en la carta, en catalán.
 const CATS_CA = {"Cine":"Cinema","Series":"Sèries","Videojuegos":"Videojocs","Deporte":"Esport","Actualidad":"Actualitat","Geografía":"Geografia",
   "Historia":"Història","Ciencia":"Ciència","Animales":"Animals","Cuerpo humano":"Cos humà","Lógica":"Lògica","Lengua":"Llengua","Juegos":"Jocs",
-  "Tecnología":"Tecnologia","Comida":"Menjar","A lo grande":"En gran","Récords":"Rècords","Fantasía":"Fantasia","Tierra Media":"Terra Mitjana",
-  "Juego de Tronos":"Joc de Trons","Parques de España":"Parcs d'Espanya","Parques de Europa":"Parcs d'Europa","Parques del mundo":"Parcs del món",
+  "Tecnología":"Tecnologia","Comida":"Menjar","A lo grande":"En gran","Récords":"Rècords","Fantasía":"Fantasia","Parques de España":"Parcs d'Espanya","Parques de Europa":"Parcs d'Europa","Parques del mundo":"Parcs del món",
   "Perfumes de hombre":"Perfums d'home","Perfumería":"Perfumeria","Años 60":"Anys 60","Años 70":"Anys 70"};
 const topicOf = k => TOPICS[k] ? k : "todo";
 const dots = d => "●".repeat(d)+"○".repeat(3-d);
@@ -722,7 +721,7 @@ const rules = () => T(`
     <li>Quan tothom s'ha plantat, el líder desvela les respostes una per una. Compta la suma real, no la que et pensaves.</li>
   </ol>
   <p><b>Punts per ronda:</b> la teva suma si no passes de 21 · 21 exacte: <b>${BJ}</b> · si et passes: 0 · i <b>+${EXACT}</b> per cada resposta que claves. Es juguen les rondes que vulgueu i es van sumant; el líder decideix quan s'acaba.</p>
-  <p><b>Tema i dificultat:</b> abans de començar es tria de què van les preguntes (de tot, o només cinema, sèries, música, els 60, els 70, el jazz i el swing, videojocs, anime, pel·lícules de fantasia, El Senyor dels Anells, Joc de Trons, Michael Jackson, parcs d'atraccions, perfums, cultura pop, esport…) i si són fàcils, variades o difícils. Els puntets de cada carta diuen com n'és, de difícil, aquella pregunta.</p>
+  <p><b>Tema i dificultat:</b> abans de començar es tria de què van les preguntes (de tot, o només cinema, sèries, música, els 60, els 70, el jazz i el swing, videojocs, anime, pel·lícules de fantasia, El Señor de los Anillos, Juego de Tronos, Michael Jackson, parcs d'atraccions, perfums, cultura pop, esport…) i si són fàcils, variades o difícils. Els puntets de cada carta diuen com n'és, de difícil, aquella pregunta.</p>
   <p><b>Jugar sol:</b> tu contra les preguntes, sense sala ni internet. També serveix per jugar tota la colla com un únic equip amb un mòbil.</p>
   <p><b>Per equips amb un sol mòbil:</b> sense sala ni internet. Us passeu el mòbil per torns i cada equip respon les seves preguntes.</p>
   <p><b>Amb més d'un mòbil:</b> un crea la sala i els altres hi entren amb el codi. Modes: Tots junts (les mateixes preguntes alhora), Cadascú (preguntes pròpies, al teu ritme) i Equips (com Cadascú, però cada mòbil és un equip amb el seu nom, per exemple «Pep i Joan»). Cada mòbil pot jugar en la seva llengua.</p>`);

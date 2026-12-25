@@ -116,4 +116,6 @@ Las preguntas se escriben en castellano en `preguntas.js` y `temas.js`, y su tra
 
 La respuesta tiene que ser la misma en los dos idiomas. Si la pregunta depende de una palabra en castellano (letras, refranes, canciones…), en catalán se deja esa palabra en castellano y se avisa.
 
+Los nombres propios de ficción **no se traducen**: títulos de películas, series, libros y canciones, personajes, y lugares y objetos de sus mundos van como en castellano (Rayo McQueen, 'El Rey León', Poniente, Tierra Media, Estrella de la Muerte). Sí van en catalán los países, las ciudades y los personajes históricos (Alemanya, Nova York, Cristòfor Colom).
+
 Los textos de la pantalla están en `index.html`, por parejas: `T("castellano","català")`; los nombres y las descripciones de temas, modos y dificultades llevan su versión en `ca:[…]`, y las categorías de las cartas están en `CATS_CA`.
